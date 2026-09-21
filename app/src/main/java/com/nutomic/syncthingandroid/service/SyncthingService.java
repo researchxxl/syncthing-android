@@ -170,7 +170,13 @@ public class SyncthingService extends Service {
          */
         FAILED_CERT_REJECTED,
         /** Syncthing did not come back online at all; the previous certificate was restored. */
-        FAILED_NOT_ONLINE
+        FAILED_NOT_ONLINE,
+        /**
+         * Nothing was written. Syncthing is not running, so it cannot be restarted to confirm the
+         * certificate took, and the key could not be fully checked here either. Applying would mean
+         * writing an unverified pair with no way to roll it back.
+         */
+        FAILED_NEEDS_RUNNING
     }
 
     public interface OnHttpsCertReplaceResultListener {
@@ -1106,9 +1112,14 @@ public class SyncthingService extends Service {
      * The whole start/stop lifecycle is marshalled onto the main thread because the binary
      * orchestration fields are only safe to touch there.
      */
-    public void replaceHttpsCertificate(byte[] certPem, byte[] keyPem,
+    /**
+     * @param keyFullyVerified whether the key check passed outright, as opposed to only warning. A
+     * warning is safe when Syncthing is running, because the post-restart fingerprint check catches
+     * what the warning could not rule out; with Syncthing stopped there is no such backstop.
+     */
+    public void replaceHttpsCertificate(byte[] certPem, byte[] keyPem, boolean keyFullyVerified,
                                         OnHttpsCertReplaceResultListener listener) {
-        mHandler.post(() -> doReplaceHttpsCertificate(certPem, keyPem, listener));
+        mHandler.post(() -> doReplaceHttpsCertificate(certPem, keyPem, keyFullyVerified, listener));
     }
 
     /**
@@ -1119,11 +1130,20 @@ public class SyncthingService extends Service {
         mHandler.post(() -> doResetHttpsCertificate(listener));
     }
 
-    private void doReplaceHttpsCertificate(byte[] certPem, byte[] keyPem,
+    private void doReplaceHttpsCertificate(byte[] certPem, byte[] keyPem, boolean keyFullyVerified,
                                            OnHttpsCertReplaceResultListener listener) {
         // shutdown() defers while STARTING; wait it out so our file writes don't race the binary.
         if (mCurrentState == State.STARTING) {
-            mHandler.postDelayed(() -> doReplaceHttpsCertificate(certPem, keyPem, listener), 1000);
+            mHandler.postDelayed(
+                    () -> doReplaceHttpsCertificate(certPem, keyPem, keyFullyVerified, listener), 1000);
+            return;
+        }
+
+        // Refuse before touching anything. With Syncthing stopped the files are written, the backups
+        // are dropped and verification waits for the next start, so a key we could not fully check
+        // would be applied with nothing left to roll back to.
+        if (!mLastDeterminedShouldRun && !keyFullyVerified) {
+            listener.onResult(HttpsCertReplaceResult.FAILED_NEEDS_RUNNING, null);
             return;
         }
 

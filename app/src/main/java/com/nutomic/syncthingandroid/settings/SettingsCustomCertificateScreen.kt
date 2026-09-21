@@ -200,7 +200,15 @@ fun SettingsCustomCertificateScreen() {
                             if (result != null && result.canApply && service != null && !applying) {
                                 applying = true
                                 applyFailure = null
-                                service.replaceHttpsCertificate(result.certPem, result.keyPem) { outcome, detail ->
+                                val keyFullyVerified = result.checks.any {
+                                    it.check == CertificateValidator.Check.KEY &&
+                                            it.status == CertificateValidator.Status.PASS
+                                }
+                                service.replaceHttpsCertificate(
+                                    result.certPem,
+                                    result.keyPem,
+                                    keyFullyVerified,
+                                ) { outcome, detail ->
                                     applying = false
                                     applyFailure = onApplyOutcome(context, navigator, outcome, detail)
                                 }
@@ -376,6 +384,8 @@ private fun applyFailureMessage(failure: ApplyFailure): String = when (failure.o
         stringResource(R.string.custom_cert_failed_rejected)
     SyncthingService.HttpsCertReplaceResult.FAILED_NOT_ONLINE ->
         stringResource(R.string.custom_cert_failed_not_online)
+    SyncthingService.HttpsCertReplaceResult.FAILED_NEEDS_RUNNING ->
+        stringResource(R.string.custom_cert_failed_needs_running)
     else -> stringResource(R.string.custom_cert_failed, failure.detail ?: "")
 }
 
