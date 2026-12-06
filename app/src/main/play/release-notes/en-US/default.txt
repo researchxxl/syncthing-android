@@ -1,12 +1,3 @@
-### Fixes
-- feat(FoldersAdapter): show local folder status when it differs from global state @ringelbaer
-- fix(syncthingservice): clear device id cache if sharedpreferences.dat is missing @researchxxl
-- feat(settings): add hide-from-recents option @rkdawn
-- fix(FolderActivity): create folder action after validation errors @f1nch1k
-- fix(SyncthingRunnable): only acquire MulticastLock when local discovery is on @Elliotisnt
-- fix(RestApi): skip the conflict file walk while the folder sequence is unchanged @Elliotisnt
-
 ### Other
-- go 1.27.3
 - updated dependencies
 - updated translations
