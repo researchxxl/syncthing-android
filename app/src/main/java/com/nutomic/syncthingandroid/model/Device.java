@@ -21,6 +21,7 @@ import java.util.Set;
 
 public class Device {
     public String deviceID;
+    public String group = "";
     public String name = "";
     public List<String> addresses;
     public List<String> allowedNetworks;
