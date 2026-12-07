@@ -824,6 +824,7 @@ public class ConfigXml {
             Element r = (Element) node;
             Device device = new Device();
             device.compression = getAttributeOrDefault(r, "compression", device.compression);
+            device.group = getAttributeOrDefault(r, "group", device.group);
             device.deviceID = getAttributeOrDefault(r, "id", "");
             device.introducedBy = getAttributeOrDefault(r, "introducedBy", device.introducedBy);
             device.introducer =  getAttributeOrDefault(r, "introducer", device.introducer);
@@ -931,6 +932,7 @@ public class ConfigXml {
                 if (device.deviceID.equals(getAttributeOrDefault(r, "id", ""))) {
                     // Found device to update.
                     r.setAttribute("compression", device.compression);
+                    r.setAttribute("group", device.group);
                     r.setAttribute("introducedBy", device.introducedBy);
                     r.setAttribute("introducer", Boolean.toString(device.introducer));
                     r.setAttribute("name", device.name);
