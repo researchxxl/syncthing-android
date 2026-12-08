@@ -802,4 +802,5 @@
     <string name="custom_cert_failed_not_online">Syncthing no volvió a estar en línea con el nuevo certificado. Se ha restaurado tu certificado anterior.</string>
     <string name="hide_from_recents_title">Ocultar de aplicaciones recientes</string>
     <string name="hide_from_recents_summary">Predeterminado: desactivado. Oculta las tareas de la aplicación del selector de aplicaciones recientes. Esto solo cambia la visibilidad de las tareas, no la sincronización ni las restricciones en segundo plano de Android.</string>
+    <string name="show_quick_exit_button_title">Mostrar botón de salida rápida en la vista principal</string>
 </resources>
