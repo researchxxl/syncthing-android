@@ -29,7 +29,6 @@ import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
@@ -356,6 +355,12 @@ public class MainActivity extends SyncthingActivity
             super.onResume();
             return;
         }
+        if (!PermissionUtil.haveLocalNetworkPermission(this)) {
+            startActivity(new Intent(this, OnboardingActivity.class));
+            this.finish();
+            super.onResume();
+            return;
+        }
 
         // Evaluate run conditions to detect changes made to the metered wifi flags.
         SyncthingService mSyncthingService = getService();
@@ -645,7 +650,8 @@ public class MainActivity extends SyncthingActivity
      private void updateExitFabVisibility() {
         if (mExitFab != null && mPreferences != null) {
             boolean runAsService = mPreferences.getBoolean(Constants.PREF_START_SERVICE_ON_BOOT, false);
-            mExitFab.setVisibility(runAsService ? View.GONE : View.VISIBLE);
+            boolean showQuickExitButton = mPreferences.getBoolean(Constants.PREF_SHOW_QUICK_EXIT_BUTTON, true);
+            mExitFab.setVisibility(runAsService || !showQuickExitButton ? View.GONE : View.VISIBLE);
         }
     }
 
