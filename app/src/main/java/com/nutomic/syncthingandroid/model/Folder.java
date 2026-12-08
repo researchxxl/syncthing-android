@@ -27,7 +27,7 @@ public class Folder {
     public String type = Constants.FOLDER_TYPE_SEND_RECEIVE;
     public boolean fsWatcherEnabled = true;
     public float fsWatcherDelayS = 10;
-    public float fsWatcherTimeoutS;
+    public float fsWatcherTimeoutS = 0;
     private List<SharedWithDevice> devices = new ArrayList<>();
     /**
      * Folder rescan interval defaults to 3600s as it is the default in
@@ -83,7 +83,7 @@ public class Folder {
 
     // Since v2.1.0
     public Boolean blockIndexing = true;
-    public boolean junctionsAsDirs;
+    public boolean junctionsAsDirs = false;
     public XattrFilter xattrFilter = new XattrFilter();
 
     // Folder Status
@@ -111,7 +111,7 @@ public class Folder {
 
     public static class XattrFilterEntry {
         public String match = "";
-        public boolean permit;
+        public boolean permit = false;
     }
 
     public void addDevice(final Device device) {

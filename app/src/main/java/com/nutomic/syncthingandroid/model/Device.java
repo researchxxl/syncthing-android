@@ -35,8 +35,8 @@ public class Device {
     public boolean autoAcceptFolders = false;
     public Integer maxRecvKbps = 0;
     public Integer maxSendKbps = 0;
-    public int maxRequestKiB;
-    public int remoteGUIPort;
+    public int maxRequestKiB = 0;
+    public int remoteGUIPort = 0;
 
     // Since v1.12.0
     // See https://github.com/syncthing/syncthing/pull/7055
