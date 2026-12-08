@@ -29,11 +29,14 @@ public class Device {
     public String certName;
     public String introducedBy = "";
     public boolean introducer = false;
+    public boolean skipIntroductionRemovals = false;
     public boolean paused = false;
     public List<IgnoredFolder> ignoredFolders;
     public boolean autoAcceptFolders = false;
     public Integer maxRecvKbps = 0;
     public Integer maxSendKbps = 0;
+    public int maxRequestKiB;
+    public int remoteGUIPort;
 
     // Since v1.12.0
     // See https://github.com/syncthing/syncthing/pull/7055
