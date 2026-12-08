@@ -72,7 +72,6 @@ public class Options {
     public int connectionLimitEnough = 0;
     public int connectionLimitMax = 0;
 
-    // Additional current Syncthing configuration fields
     public int trafficClass;
     public boolean auditEnabled;
     public String auditFile = "";

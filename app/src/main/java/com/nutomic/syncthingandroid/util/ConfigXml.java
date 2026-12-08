@@ -452,6 +452,18 @@ public class ConfigXml {
         return element.hasAttribute(attribute) ? element.getAttribute(attribute) : defaultValue;
     }
 
+    private String[] getContentArray(Element parent, String tagName) {
+        NodeList nodes = parent.getElementsByTagName(tagName);
+        List<String> values = new ArrayList<>();
+        for (int i = 0; i < nodes.getLength(); i++) {
+            String value = nodes.item(i).getTextContent().trim();
+            if (!value.isEmpty()) {
+                values.add(value);
+            }
+        }
+        return values.toArray(new String[0]);
+    }
+
     private Boolean getContentOrDefault(final Node node, Boolean defaultValue) {
         return (node == null) ? defaultValue : Boolean.parseBoolean(node.getTextContent());
     }
@@ -1177,18 +1189,6 @@ public class ConfigXml {
         options.connectionPriorityRelay = getContentOrDefault(elementOptions.getElementsByTagName("connectionPriorityRelay").item(0), options.connectionPriorityRelay);
         options.connectionPriorityUpgradeThreshold = getContentOrDefault(elementOptions.getElementsByTagName("connectionPriorityUpgradeThreshold").item(0), options.connectionPriorityUpgradeThreshold);
         return options;
-    }
-
-    private String[] getContentArray(Element parent, String tagName) {
-        NodeList nodes = parent.getElementsByTagName(tagName);
-        List<String> values = new ArrayList<>();
-        for (int i = 0; i < nodes.getLength(); i++) {
-            String value = nodes.item(i).getTextContent().trim();
-            if (!value.isEmpty()) {
-                values.add(value);
-            }
-        }
-        return values.toArray(new String[0]);
     }
 
     public void setDevicePause(String deviceId, Boolean paused) {
