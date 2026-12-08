@@ -1,3 +1,12 @@
+### Enhancements
+- feat(MainActivity): add setting to hide quick exit button (#464)
+
+### Fixes
+- Syncthing v2.2.0 upstream security fix
+- fix(ConfigXml): update model
+- fix(MainActivity): handle missing local network permission on resume (#466)
+- fix(ConfigXml): preserve device group (#463)
+
 ### Other
 - updated dependencies
 - updated translations
