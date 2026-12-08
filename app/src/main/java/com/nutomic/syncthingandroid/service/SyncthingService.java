@@ -309,6 +309,7 @@ public class SyncthingService extends Service {
         mNotificationHandler.updatePersistentNotification(this);
 
         if (intent == null) {
+            mRunConditionMonitor.updateShouldRunDecision();
             return START_STICKY;
         }
 
