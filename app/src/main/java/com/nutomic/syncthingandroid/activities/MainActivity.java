@@ -1,5 +1,6 @@
 package com.nutomic.syncthingandroid.activities;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Dialog;
 import android.content.ComponentName;
@@ -351,6 +352,14 @@ public class MainActivity extends SyncthingActivity
     public void onResume() {
         // Check if storage permission has been revoked at runtime.
         if (!PermissionUtil.haveStoragePermission(this)) {
+            startActivity(new Intent(this, OnboardingActivity.class));
+            this.finish();
+            super.onResume();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK)
+                        != PackageManager.PERMISSION_GRANTED) {
             startActivity(new Intent(this, OnboardingActivity.class));
             this.finish();
             super.onResume();
