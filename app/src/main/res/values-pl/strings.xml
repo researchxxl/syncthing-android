@@ -748,4 +748,5 @@
         <item quantity="many">Lokalnie: %1$d plików • %2$s</item>
         <item quantity="other">Lokalnie: %1$d plików • %2$s</item>
     </plurals>
+    <string name="show_quick_exit_button_title">Wyświetl przycisk szybkiego wyjścia w widoku głównym</string>
 </resources>
