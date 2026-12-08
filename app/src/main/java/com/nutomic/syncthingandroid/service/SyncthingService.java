@@ -576,10 +576,8 @@ public class SyncthingService extends Service {
         }
 
         /**
-         * End a stale syncthing instance that survived a previous service instance,
-         * e.g. after an in-place app upgrade or after the task was swiped away.
-         * Must happen before the port check below, otherwise the stale instance
-         * would block the start.
+         * Check if an old syncthing instance is still running.
+         * This happens after an in-place app upgrade. If so, end it.
          */
         Util.killProcess(Constants.FILENAME_SYNCTHING_BINARY);
 
