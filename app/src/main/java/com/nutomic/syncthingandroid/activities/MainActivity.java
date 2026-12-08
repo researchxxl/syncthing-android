@@ -645,7 +645,8 @@ public class MainActivity extends SyncthingActivity
      private void updateExitFabVisibility() {
         if (mExitFab != null && mPreferences != null) {
             boolean runAsService = mPreferences.getBoolean(Constants.PREF_START_SERVICE_ON_BOOT, false);
-            mExitFab.setVisibility(runAsService ? View.GONE : View.VISIBLE);
+            boolean showQuickExitButton = mPreferences.getBoolean(Constants.PREF_SHOW_QUICK_EXIT_BUTTON, true);
+            mExitFab.setVisibility(runAsService || !showQuickExitButton ? View.GONE : View.VISIBLE);
         }
     }
 
