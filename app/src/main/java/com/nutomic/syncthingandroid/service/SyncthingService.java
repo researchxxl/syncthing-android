@@ -309,7 +309,16 @@ public class SyncthingService extends Service {
         mNotificationHandler.updatePersistentNotification(this);
 
         if (intent == null) {
+            /**
+             * Sticky restart after the process was killed (e.g. app swiped away):
+             * the native binary died with it. Make sure it gets started again
+             * if the run conditions allow it.
+             */
             mRunConditionMonitor.updateShouldRunDecision();
+            if (mLastDeterminedShouldRun && mSyncthingRunnableThread == null &&
+                    (mCurrentState == State.DISABLED || mCurrentState == State.INIT)) {
+                launchStartupTask(SyncthingRunnable.Command.main);
+            }
             return START_STICKY;
         }
 
@@ -566,6 +575,14 @@ public class SyncthingService extends Service {
             return;
         }
 
+        /**
+         * End a stale syncthing instance that survived a previous service instance,
+         * e.g. after an in-place app upgrade or after the task was swiped away.
+         * Must happen before the port check below, otherwise the stale instance
+         * would block the start.
+         */
+        Util.killProcess(Constants.FILENAME_SYNCTHING_BINARY);
+
         // Check if the SyncthingNative's configured webgui port is allocated by another app or process.
         Integer webGuiTcpPort = mConfig.getWebGuiBindPort();
         Boolean isWebUIPortListening = Util.isTcpPortListening(webGuiTcpPort);
@@ -590,12 +607,6 @@ public class SyncthingService extends Service {
             return;
         }
         mSyncthingRunnable = new SyncthingRunnable(this, srCommand);
-
-        /**
-         * Check if an old syncthing instance is still running.
-         * This happens after an in-place app upgrade. If so, end it.
-         */
-        Util.killProcess(Constants.FILENAME_SYNCTHING_BINARY);
 
         // Start the syncthing binary in a separate thread.
         Thread.UncaughtExceptionHandler syncthingRunnableThreadExceptionHandler = new Thread.UncaughtExceptionHandler() {
