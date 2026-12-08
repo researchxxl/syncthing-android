@@ -29,7 +29,6 @@ import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
@@ -351,6 +350,12 @@ public class MainActivity extends SyncthingActivity
     public void onResume() {
         // Check if storage permission has been revoked at runtime.
         if (!PermissionUtil.haveStoragePermission(this)) {
+            startActivity(new Intent(this, OnboardingActivity.class));
+            this.finish();
+            super.onResume();
+            return;
+        }
+        if (!PermissionUtil.haveLocalNetworkPermission(this)) {
             startActivity(new Intent(this, OnboardingActivity.class));
             this.finish();
             super.onResume();
