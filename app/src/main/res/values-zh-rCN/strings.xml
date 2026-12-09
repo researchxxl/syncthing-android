@@ -784,4 +784,5 @@
     <plurals name="folder_local_status">
         <item quantity="other">本地：%1$d 个文件 • %2$s</item>
     </plurals>
+    <string name="show_quick_exit_button_title">在主视图中显示快速退出按钮</string>
 </resources>
