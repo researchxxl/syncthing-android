@@ -89,6 +89,7 @@ public class RunConditionMonitor {
     }
 
     private final Context mContext;
+    private ReceiverManager mReceiverManager;
     private @Nullable SyncTriggerReceiver mSyncTriggerReceiver = null;
     private @Nullable UpdateShouldRunDecisionReceiver mUpdateShouldRunDecisionReceiver = null;
     private Resources res;
@@ -145,9 +146,8 @@ public class RunConditionMonitor {
         ReceiverManager.registerReceiver(mContext, new NetworkReceiver(), new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
 
         // Registration returns the latest sticky intent immediately, before the first run decision.
-        Intent initialBatteryState = ReceiverManager.registerReceiver(mContext, new BatteryReceiver(),
-                new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        updateBatteryState(initialBatteryState);
+        updateBatteryState(ReceiverManager.registerReceiver(mContext, new BatteryReceiver(),
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
 
         // PowerSaveModeChangedReceiver
         ReceiverManager.registerReceiver(mContext,
@@ -232,7 +232,7 @@ public class RunConditionMonitor {
             localBroadcastManager.unregisterReceiver(mUpdateShouldRunDecisionReceiver);
             mUpdateShouldRunDecisionReceiver = null;
         }
-        ReceiverManager.unregisterAllReceivers(mContext);
+        mReceiverManager.unregisterAllReceivers(mContext);
     }
 
     private class BatteryReceiver extends BroadcastReceiver {

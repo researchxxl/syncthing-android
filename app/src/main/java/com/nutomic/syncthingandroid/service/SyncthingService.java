@@ -450,7 +450,7 @@ public class SyncthingService extends Service {
                 if (mCurrentState == State.DISABLED) {
                     return;
                 }
-                shutdown(State.DISABLED, true);
+                shutdown(State.DISABLED);
             }
         }
     }
@@ -688,17 +688,11 @@ public class SyncthingService extends Service {
      * Performs a synchronous shutdown of the native binary.
      */
     private void shutdown(State newState) {
-        shutdown(newState, false);
-    }
-
-    private void shutdown(State newState, boolean onlyIfRunConditionsDisallow) {
-        // Conditions can recover while a stop waits for startup to finish.
-        if (onlyIfRunConditionsDisallow && mLastDeterminedShouldRun) {
-            return;
-        }
         if (mCurrentState == State.STARTING) {
             Log.w(TAG, "Deferring shutdown until State.STARTING was left");
-            mHandler.postDelayed(() -> shutdown(newState, onlyIfRunConditionsDisallow), 1000);
+            mHandler.postDelayed(() -> {
+                shutdown(newState);
+            }, 1000);
             return;
         }
 
