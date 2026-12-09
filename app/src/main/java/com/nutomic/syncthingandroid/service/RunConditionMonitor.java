@@ -13,6 +13,7 @@ import android.net.NetworkInfo;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -143,9 +144,10 @@ public class RunConditionMonitor {
         // NetworkReceiver
         ReceiverManager.registerReceiver(mContext, new NetworkReceiver(), new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
 
-        // Seed the run decision from the sticky battery broadcast before evaluating it.
-        updateBatteryState(ReceiverManager.registerReceiver(mContext, new BatteryReceiver(),
-                new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
+        // Registration returns the latest sticky intent immediately, before the first run decision.
+        Intent initialBatteryState = ReceiverManager.registerReceiver(mContext, new BatteryReceiver(),
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        updateBatteryState(initialBatteryState);
 
         // PowerSaveModeChangedReceiver
         ReceiverManager.registerReceiver(mContext,
@@ -740,7 +742,12 @@ public class RunConditionMonitor {
         if (intent == null) {
             return;
         }
-        mOnExternalPower = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) > 0;
+        int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
+        mOnExternalPower = plugged == BatteryManager.BATTERY_PLUGGED_AC
+                || plugged == BatteryManager.BATTERY_PLUGGED_USB
+                || plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS
+                || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && plugged == BatteryManager.BATTERY_PLUGGED_DOCK);
         int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 0);
         if (scale > 0 && level >= 0 && level <= scale) {
