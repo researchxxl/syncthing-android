@@ -228,7 +228,8 @@ fun SettingsRunConditionsScreen() {
                     pendingEvaluation = true
                 },
                 values = (0..95 step 5).toList(),
-                valueToText = { AnnotatedString(batteryLevelLabel(it)) }
+                valueToText = { AnnotatedString(batteryLevelLabel(it)) },
+                enabled = powerSource != Constants.PowerSource.CHARGER,
             )
         }
         item {
