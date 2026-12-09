@@ -408,7 +408,7 @@ public class ConfigXml {
                 // Enable "fsWatcherEnabled" attribute and set default delay.
                 Log.i(TAG, "Set 'fsWatcherEnabled', 'fsWatcherDelayS' on folder " + r.getAttribute("id"));
                 r.setAttribute("fsWatcherEnabled", Boolean.toString(defaultFolder.fsWatcherEnabled));
-                r.setAttribute("fsWatcherDelayS", Float.toString(defaultFolder.fsWatcherDelayS));
+                r.setAttribute("fsWatcherDelayS", ConfigXmlNumber.format(defaultFolder.fsWatcherDelayS));
             }
 
             /**
@@ -440,12 +440,8 @@ public class ConfigXml {
         }
     }
 
-    private Float getAttributeOrDefault(final Element element, String attribute, Float defaultValue) {
-        try {
-            return element.hasAttribute(attribute) ? Float.parseFloat(element.getAttribute(attribute)) : defaultValue;
-        } catch (NumberFormatException e) {
-            return defaultValue;
-        }
+    private Double getAttributeOrDefault(final Element element, String attribute, Double defaultValue) {
+        return element.hasAttribute(attribute) ? ConfigXmlNumber.parse(element.getAttribute(attribute)) : defaultValue;
     }
 
     private String getAttributeOrDefault(final Element element, String attribute, String defaultValue) {
@@ -476,12 +472,8 @@ public class ConfigXml {
         }
     }
 
-    private Float getContentOrDefault(final Node node, Float defaultValue) {
-        try {
-            return (node == null) ? defaultValue : Float.parseFloat(node.getTextContent());
-        } catch (NumberFormatException e) {
-            return defaultValue;
-        }
+    private Double getContentOrDefault(final Node node, Double defaultValue) {
+        return (node == null) ? defaultValue : ConfigXmlNumber.parse(node.getTextContent());
     }
 
     private String getContentOrDefault(final Node node, String defaultValue) {
@@ -638,6 +630,7 @@ public class ConfigXml {
     }
 
     public void addFolder(final Folder folder) {
+        validateFolderNumbers(folder);
         Log.d(TAG, "addFolder: folder.id=" + folder.id);
         Node nodeConfig = mConfig.getDocumentElement();
         Node nodeFolder = mConfig.createElement("folder");
@@ -648,6 +641,7 @@ public class ConfigXml {
     }
 
     public void updateFolder(final Folder folder) {
+        validateFolderNumbers(folder);
         String localDeviceID = getLocalDeviceIDfromPref();
         NodeList nodeFolders = mConfig.getDocumentElement().getElementsByTagName("folder");
         for (int i = 0; i < nodeFolders.getLength(); i++) {
@@ -659,8 +653,8 @@ public class ConfigXml {
                 r.setAttribute("path", folder.path);
                 r.setAttribute("type", folder.type);
                 r.setAttribute("autoNormalize", Boolean.toString(folder.autoNormalize));
-                r.setAttribute("fsWatcherDelayS", Float.toString(folder.fsWatcherDelayS));
-                r.setAttribute("fsWatcherTimeoutS", Float.toString(folder.fsWatcherTimeoutS));
+                r.setAttribute("fsWatcherDelayS", ConfigXmlNumber.format(folder.fsWatcherDelayS));
+                r.setAttribute("fsWatcherTimeoutS", ConfigXmlNumber.format(folder.fsWatcherTimeoutS));
                 r.setAttribute("fsWatcherEnabled", Boolean.toString(folder.fsWatcherEnabled));
                 r.setAttribute("ignorePerms", Boolean.toString(folder.ignorePerms));
                 r.setAttribute("rescanIntervalS", Integer.toString(folder.rescanIntervalS));
@@ -673,7 +667,7 @@ public class ConfigXml {
                 setConfigElement(r, "pullerMaxPendingKiB", Integer.toString(folder.pullerMaxPendingKiB));
                 setConfigElement(r, "scanProgressIntervalS", Integer.toString(folder.scanProgressIntervalS));
                 setConfigElement(r, "pullerPauseS", Integer.toString(folder.pullerPauseS));
-                setConfigElement(r, "pullerDelayS", Float.toString(folder.pullerDelayS));
+                setConfigElement(r, "pullerDelayS", ConfigXmlNumber.format(folder.pullerDelayS));
                 setConfigElement(r, "disableSparseFiles", folder.disableSparseFiles);
                 setConfigElement(r, "markerName", folder.markerName);
                 setConfigElement(r, "copyOwnershipFromParent", folder.copyOwnershipFromParent);
@@ -748,7 +742,7 @@ public class ConfigXml {
                     r.appendChild(nodeMinDiskFree);
                     elementMinDiskFree = (Element) nodeMinDiskFree;
                     elementMinDiskFree.setAttribute("unit", folder.minDiskFree.unit);
-                    setConfigElement(r, "minDiskFree", Float.toString(folder.minDiskFree.value));
+                    setConfigElement(r, "minDiskFree", ConfigXmlNumber.format(folder.minDiskFree.value));
                 }
 
                 // Versioning
@@ -780,6 +774,15 @@ public class ConfigXml {
 
                 break;
             }
+        }
+    }
+
+    private void validateFolderNumbers(Folder folder) {
+        ConfigXmlNumber.format(folder.fsWatcherDelayS);
+        ConfigXmlNumber.format(folder.fsWatcherTimeoutS);
+        ConfigXmlNumber.format(folder.pullerDelayS);
+        if (folder.minDiskFree != null) {
+            ConfigXmlNumber.format(folder.minDiskFree.value);
         }
     }
 

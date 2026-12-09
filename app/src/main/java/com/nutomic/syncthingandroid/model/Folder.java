@@ -26,8 +26,8 @@ public class Folder {
     public String path;
     public String type = Constants.FOLDER_TYPE_SEND_RECEIVE;
     public boolean fsWatcherEnabled = true;
-    public float fsWatcherDelayS = 10;
-    public float fsWatcherTimeoutS = 0;
+    public double fsWatcherDelayS = 10;
+    public double fsWatcherTimeoutS = 0;
     private List<SharedWithDevice> devices = new ArrayList<>();
     /**
      * Folder rescan interval defaults to 3600s as it is the default in
@@ -45,7 +45,7 @@ public class Folder {
     public boolean ignoreDelete = false;
     public int scanProgressIntervalS = 0;
     public int pullerPauseS = 0;
-    public float pullerDelayS = 1;
+    public double pullerDelayS = 1;
     public int maxConflicts = 10;
     public boolean disableSparseFiles = false;
     public boolean paused = false;
@@ -99,7 +99,7 @@ public class Folder {
     }
 
     public static class MinDiskFree {
-        public float value = 1;
+        public double value = 1;
         public String unit = "%";
     }
 
