@@ -26,7 +26,7 @@ public class Device {
     public List<String> addresses;
     public List<String> allowedNetworks;
     public String compression = "metadata";
-    public String certName;
+    public String certName = "";
     public String introducedBy = "";
     public boolean introducer = false;
     public boolean skipIntroductionRemovals = false;
