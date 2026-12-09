@@ -40,7 +40,6 @@ dependencies {
     implementation(libs.zxing.android.embedded) { isTransitive = false }
     implementation(libs.zxing.core)
     ksp(libs.dagger.compiler)
-    testImplementation("junit:junit:4.13.2")
 }
 
 android {
