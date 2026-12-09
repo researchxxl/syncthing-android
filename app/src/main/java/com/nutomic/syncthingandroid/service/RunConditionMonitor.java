@@ -738,6 +738,10 @@ public class RunConditionMonitor {
     /**
      * Functions for run condition information retrieval.
      */
+    private boolean isCharging() {
+        return mOnExternalPower;
+    }
+
     private void updateBatteryState(@Nullable Intent intent) {
         if (intent == null) {
             return;
@@ -753,10 +757,6 @@ public class RunConditionMonitor {
         if (scale > 0 && level >= 0 && level <= scale) {
             mBatteryPercentage = (int) (100L * level / scale);
         }
-    }
-
-    private boolean isCharging() {
-        return mOnExternalPower;
     }
 
     private boolean isBelowMinimumBatteryLevel() {
