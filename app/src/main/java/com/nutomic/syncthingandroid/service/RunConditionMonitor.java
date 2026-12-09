@@ -13,7 +13,6 @@ import android.net.NetworkInfo;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -89,11 +88,12 @@ public class RunConditionMonitor {
     }
 
     private final Context mContext;
-    private ReceiverManager mReceiverManager;
     private @Nullable SyncTriggerReceiver mSyncTriggerReceiver = null;
     private @Nullable UpdateShouldRunDecisionReceiver mUpdateShouldRunDecisionReceiver = null;
     private Resources res;
     private String mRunDecisionExplanation = "";
+    private boolean mOnExternalPower;
+    private int mBatteryPercentage = -1;
 
     /**
      * Only relevant if the user has enabled turning Syncthing on by
@@ -143,11 +143,9 @@ public class RunConditionMonitor {
         // NetworkReceiver
         ReceiverManager.registerReceiver(mContext, new NetworkReceiver(), new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
 
-        // BatteryReceiver
-        IntentFilter filter = new IntentFilter();
-        filter.addAction(Intent.ACTION_POWER_CONNECTED);
-        filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
-        ReceiverManager.registerReceiver(mContext, new BatteryReceiver(), filter);
+        // Seed the run decision from the sticky battery broadcast before evaluating it.
+        updateBatteryState(ReceiverManager.registerReceiver(mContext, new BatteryReceiver(),
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
 
         // PowerSaveModeChangedReceiver
         ReceiverManager.registerReceiver(mContext,
@@ -232,16 +230,20 @@ public class RunConditionMonitor {
             localBroadcastManager.unregisterReceiver(mUpdateShouldRunDecisionReceiver);
             mUpdateShouldRunDecisionReceiver = null;
         }
-        mReceiverManager.unregisterAllReceivers(mContext);
+        ReceiverManager.unregisterAllReceivers(mContext);
     }
 
     private class BatteryReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_POWER_CONNECTED.equals(intent.getAction())
-                    || Intent.ACTION_POWER_DISCONNECTED.equals(intent.getAction())) {
-                SystemClock.sleep(5000);
-                updateShouldRunDecision();
+            if (Intent.ACTION_BATTERY_CHANGED.equals(intent.getAction())) {
+                boolean wasOnExternalPower = mOnExternalPower;
+                boolean wasBelowMinimum = isBelowMinimumBatteryLevel();
+                updateBatteryState(intent);
+                if (wasOnExternalPower != mOnExternalPower
+                        || wasBelowMinimum != isBelowMinimumBatteryLevel()) {
+                    updateShouldRunDecision();
+                }
             }
         }
     }
@@ -596,6 +598,12 @@ public class RunConditionMonitor {
             return false;
         }
 
+        if (isBelowMinimumBatteryLevel()) {
+            mRunDecisionExplanation = res.getString(R.string.reason_below_minimum_battery_level,
+                    mPreferences.getInt(Constants.PREF_MINIMUM_BATTERY_LEVEL, 0));
+            return false;
+        }
+
         // Power saving
         if (prefRespectPowerSaving && isPowerSaving()) {
             LogV("decideShouldRun: prefRespectPowerSaving && isPowerSaving");
@@ -728,23 +736,25 @@ public class RunConditionMonitor {
     /**
      * Functions for run condition information retrieval.
      */
-    private boolean isCharging() {
-        Intent intent = mContext.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+    private void updateBatteryState(@Nullable Intent intent) {
         if (intent == null) {
-            LogV("isCharging: Checking battery status intent returned null");
-            return false;
+            return;
         }
-        int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
-        LogV("isCharging: Battery status intent extras: " + (intent.getExtras() != null ? intent.getExtras().toString() : "null"));
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return plugged == BatteryManager.BATTERY_PLUGGED_AC ||
-                plugged == BatteryManager.BATTERY_PLUGGED_USB ||
-                plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS;
+        mOnExternalPower = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) > 0;
+        int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 0);
+        if (scale > 0 && level >= 0 && level <= scale) {
+            mBatteryPercentage = (int) (100L * level / scale);
         }
-        return plugged == BatteryManager.BATTERY_PLUGGED_AC ||
-            plugged == BatteryManager.BATTERY_PLUGGED_USB ||
-            plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS ||
-            plugged == BatteryManager.BATTERY_PLUGGED_DOCK;
+    }
+
+    private boolean isCharging() {
+        return mOnExternalPower;
+    }
+
+    private boolean isBelowMinimumBatteryLevel() {
+        int minimum = mPreferences.getInt(Constants.PREF_MINIMUM_BATTERY_LEVEL, 0);
+        return !mOnExternalPower && mBatteryPercentage >= 0 && mBatteryPercentage < minimum;
     }
 
     private boolean isPowerSaving() {
