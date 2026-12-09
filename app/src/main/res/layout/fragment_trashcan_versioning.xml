@@ -45,7 +45,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:text="@string/maximum_trashcan_size"
+            android:text="@string/maximum_versioning_size"
             android:textAlignment="center"
             android:textColor="?attr/colorControlNormal"
             android:textSize="18sp"
@@ -53,18 +53,18 @@
             android:textStyle="bold" />
 
         <EditText
-            android:id="@+id/trashcan_max_size"
+            android:id="@+id/versioning_max_size"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="10dp"
             android:inputType="numberDecimal"
-            android:hint="@string/maximum_trashcan_size_mib"
+            android:hint="@string/maximum_versioning_size_mib"
             android:singleLine="true" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/maximum_trashcan_size_description"
+            android:text="@string/maximum_versioning_size_description"
             android:layout_margin="10dp" />
     </LinearLayout>
 
