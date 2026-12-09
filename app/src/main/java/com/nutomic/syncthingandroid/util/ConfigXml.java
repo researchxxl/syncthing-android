@@ -523,7 +523,12 @@ public class ConfigXml {
             folder.order = getContentOrDefault(r.getElementsByTagName("order").item(0), folder.order);
             folder.paused = getContentOrDefault(r.getElementsByTagName("paused").item(0), folder.paused);
             folder.ignoreDelete = getContentOrDefault(r.getElementsByTagName("ignoreDelete").item(0), folder.ignoreDelete);
+            folder.pullerMaxPendingKiB = getContentOrDefault(r.getElementsByTagName("pullerMaxPendingKiB").item(0), folder.pullerMaxPendingKiB);
+            folder.scanProgressIntervalS = getContentOrDefault(r.getElementsByTagName("scanProgressIntervalS").item(0), folder.scanProgressIntervalS);
+            folder.pullerPauseS = getContentOrDefault(r.getElementsByTagName("pullerPauseS").item(0), folder.pullerPauseS);
             folder.pullerDelayS = getContentOrDefault(r.getElementsByTagName("pullerDelayS").item(0), folder.pullerDelayS);
+            folder.disableSparseFiles = getContentOrDefault(r.getElementsByTagName("disableSparseFiles").item(0), folder.disableSparseFiles);
+            folder.markerName = getContentOrDefault(r.getElementsByTagName("markerName").item(0), folder.markerName);
             folder.copyOwnershipFromParent = getContentOrDefault(r.getElementsByTagName("copyOwnershipFromParent").item(0), folder.copyOwnershipFromParent);
             folder.modTimeWindowS = getContentOrDefault(r.getElementsByTagName("modTimeWindowS").item(0), folder.modTimeWindowS);
             folder.blockPullOrder = getContentOrDefault(r.getElementsByTagName("blockPullOrder").item(0), folder.blockPullOrder);
@@ -665,7 +670,12 @@ public class ConfigXml {
                 setConfigElement(r, "order", folder.order);
                 setConfigElement(r, "paused", folder.paused);
                 setConfigElement(r, "ignoreDelete", folder.ignoreDelete);
+                setConfigElement(r, "pullerMaxPendingKiB", Integer.toString(folder.pullerMaxPendingKiB));
+                setConfigElement(r, "scanProgressIntervalS", Integer.toString(folder.scanProgressIntervalS));
+                setConfigElement(r, "pullerPauseS", Integer.toString(folder.pullerPauseS));
                 setConfigElement(r, "pullerDelayS", Float.toString(folder.pullerDelayS));
+                setConfigElement(r, "disableSparseFiles", folder.disableSparseFiles);
+                setConfigElement(r, "markerName", folder.markerName);
                 setConfigElement(r, "copyOwnershipFromParent", folder.copyOwnershipFromParent);
                 setConfigElement(r, "modTimeWindowS", Integer.toString(folder.modTimeWindowS));
                 setConfigElement(r, "blockPullOrder", folder.blockPullOrder);
@@ -881,6 +891,7 @@ public class ConfigXml {
             Element r = (Element) node;
             Device device = new Device();
             device.compression = getAttributeOrDefault(r, "compression", device.compression);
+            device.certName = getAttributeOrDefault(r, "certName", device.certName);
             device.group = getAttributeOrDefault(r, "group", device.group);
             device.deviceID = getAttributeOrDefault(r, "id", "");
             device.introducedBy = getAttributeOrDefault(r, "introducedBy", device.introducedBy);
@@ -994,6 +1005,7 @@ public class ConfigXml {
                 if (device.deviceID.equals(getAttributeOrDefault(r, "id", ""))) {
                     // Found device to update.
                     r.setAttribute("compression", device.compression);
+                    r.setAttribute("certName", device.certName);
                     r.setAttribute("group", device.group);
                     r.setAttribute("introducedBy", device.introducedBy);
                     r.setAttribute("introducer", Boolean.toString(device.introducer));
@@ -1004,6 +1016,8 @@ public class ConfigXml {
                     setConfigElement(r, "paused", device.paused);
                     setConfigElement(r, "untrusted", device.untrusted);
                     setConfigElement(r, "numConnections", Integer.toString(device.numConnections));
+                    setConfigElement(r, "maxRecvKbps", Integer.toString(device.maxRecvKbps));
+                    setConfigElement(r, "maxSendKbps", Integer.toString(device.maxSendKbps));
                     setConfigElement(r, "maxRequestKiB", Integer.toString(device.maxRequestKiB));
                     setConfigElement(r, "remoteGUIPort", Integer.toString(device.remoteGUIPort));
 
@@ -1080,15 +1094,21 @@ public class ConfigXml {
 
         gui.enabled = getAttributeOrDefault(elementGui, "enabled", gui.enabled);
         gui.useTLS = getAttributeOrDefault(elementGui, "tls", gui.useTLS);
+        gui.sendBasicAuthPrompt = getAttributeOrDefault(elementGui, "sendBasicAuthPrompt", gui.sendBasicAuthPrompt);
 
         gui.address = getContentOrDefault(elementGui.getElementsByTagName("address").item(0), gui.address);
+        gui.unixSocketPermissions = getContentOrDefault(elementGui.getElementsByTagName("unixSocketPermissions").item(0), gui.unixSocketPermissions);
         gui.user = getContentOrDefault(elementGui.getElementsByTagName("user").item(0), gui.user);
         gui.password = getContentOrDefault(elementGui.getElementsByTagName("password").item(0), "");
+        gui.authMode = getContentOrDefault(elementGui.getElementsByTagName("authMode").item(0), gui.authMode);
+        gui.metricsWithoutAuth = getContentOrDefault(elementGui.getElementsByTagName("metricsWithoutAuth").item(0), gui.metricsWithoutAuth);
         gui.apiKey = getContentOrDefault(elementGui.getElementsByTagName("apikey").item(0), "");
         gui.theme = getContentOrDefault(elementGui.getElementsByTagName("theme").item(0), gui.theme);
         gui.insecureAdminAccess = getContentOrDefault(elementGui.getElementsByTagName("insecureAdminAccess").item(0), gui.insecureAdminAccess);
         gui.insecureAllowFrameLoading = getContentOrDefault(elementGui.getElementsByTagName("insecureAllowFrameLoading").item(0), gui.insecureAllowFrameLoading);
-        gui.insecureSkipHostCheck = getContentOrDefault(elementGui.getElementsByTagName("insecureSkipHostCheck").item(0), gui.insecureSkipHostCheck);
+        gui.insecureSkipHostcheck = getContentOrDefault(elementGui.getElementsByTagName("insecureSkipHostcheck").item(0), gui.insecureSkipHostcheck);
+        gui.sessionCookieDurationS = getContentOrDefault(elementGui.getElementsByTagName("sessionCookieDurationS").item(0), gui.sessionCookieDurationS);
+        gui.sessionCookiePath = getContentOrDefault(elementGui.getElementsByTagName("sessionCookiePath").item(0), gui.sessionCookiePath);
         return gui;
     }
 
@@ -1101,15 +1121,21 @@ public class ConfigXml {
 
         elementGui.setAttribute("enabled", Boolean.toString(gui.enabled));
         elementGui.setAttribute("tls", Boolean.toString(gui.useTLS));
+        elementGui.setAttribute("sendBasicAuthPrompt", Boolean.toString(gui.sendBasicAuthPrompt));
 
         setConfigElement(elementGui, "address", gui.address);
+        setConfigElement(elementGui, "unixSocketPermissions", gui.unixSocketPermissions);
         setConfigElement(elementGui, "user", gui.user);
         setConfigElement(elementGui, "password", gui.password);
+        setConfigElement(elementGui, "authMode", gui.authMode);
+        setConfigElement(elementGui, "metricsWithoutAuth", gui.metricsWithoutAuth);
         setConfigElement(elementGui, "apikey", gui.apiKey);
         setConfigElement(elementGui, "theme", gui.theme);
         setConfigElement(elementGui, "insecureAdminAccess", gui.insecureAdminAccess);
         setConfigElement(elementGui, "insecureAllowFrameLoading", gui.insecureAllowFrameLoading);
-        setConfigElement(elementGui, "insecureSkipHostCheck", gui.insecureSkipHostCheck);
+        setConfigElement(elementGui, "insecureSkipHostcheck", gui.insecureSkipHostcheck);
+        setConfigElement(elementGui, "sessionCookieDurationS", Integer.toString(gui.sessionCookieDurationS));
+        setConfigElement(elementGui, "sessionCookiePath", gui.sessionCookiePath);
     }
 
     public Options getOptions() {
@@ -1132,7 +1158,7 @@ public class ConfigXml {
         }
         options.listenAddresses = listenAddressesList.toArray(new String[0]);
 
-        // options.globalAnnounceServers
+        options.globalAnnounceServers = getContentArray(elementOptions, "globalAnnounceServer");
         options.globalAnnounceEnabled = getContentOrDefault(elementOptions.getElementsByTagName("globalAnnounceEnabled").item(0), options.globalAnnounceEnabled);
         options.localAnnounceEnabled = getContentOrDefault(elementOptions.getElementsByTagName("localAnnounceEnabled").item(0), options.localAnnounceEnabled);
         options.localAnnouncePort = getContentOrDefault(elementOptions.getElementsByTagName("localAnnouncePort").item(0), options.localAnnouncePort);
@@ -1149,7 +1175,7 @@ public class ConfigXml {
         options.natTimeoutSeconds = getContentOrDefault(elementOptions.getElementsByTagName("natTimeoutSeconds").item(0), options.natTimeoutSeconds);
         options.urAccepted = getContentOrDefault(elementOptions.getElementsByTagName("urAccepted").item(0), options.urAccepted);
         options.urSeen = getContentOrDefault(elementOptions.getElementsByTagName("urSeen").item(0), options.urSeen);
-        options.urUniqueId = getContentOrDefault(elementOptions.getElementsByTagName("urUniqueId").item(0), "");
+        options.urUniqueId = getContentOrDefault(elementOptions.getElementsByTagName("urUniqueID").item(0), "");
         options.urURL = getContentOrDefault(elementOptions.getElementsByTagName("urURL").item(0), options.urURL);
         options.urInitialDelayS = getContentOrDefault(elementOptions.getElementsByTagName("urInitialDelayS").item(0), options.urInitialDelayS);
         options.autoUpgradeIntervalH = getContentOrDefault(elementOptions.getElementsByTagName("autoUpgradeIntervalH").item(0), options.autoUpgradeIntervalH);
@@ -1158,11 +1184,16 @@ public class ConfigXml {
         options.progressUpdateIntervalS = getContentOrDefault(elementOptions.getElementsByTagName("progressUpdateIntervalS").item(0), options.progressUpdateIntervalS);
         options.limitBandwidthInLan = getContentOrDefault(elementOptions.getElementsByTagName("limitBandwidthInLan").item(0), options.limitBandwidthInLan);
         options.releasesURL = getContentOrDefault(elementOptions.getElementsByTagName("releasesURL").item(0), options.releasesURL);
-        // alwaysLocalNets
+        options.alwaysLocalNets = getContentArray(elementOptions, "alwaysLocalNet");
         options.overwriteRemoteDeviceNamesOnConnect = getContentOrDefault(elementOptions.getElementsByTagName("overwriteRemoteDeviceNamesOnConnect").item(0), options.overwriteRemoteDeviceNamesOnConnect);
         options.tempIndexMinBlocks = getContentOrDefault(elementOptions.getElementsByTagName("tempIndexMinBlocks").item(0), options.tempIndexMinBlocks);
         options.setLowPriority = getContentOrDefault(elementOptions.getElementsByTagName("setLowPriority").item(0), options.setLowPriority);
-        // minHomeDiskFree
+        Element elementMinHomeDiskFree = (Element) elementOptions.getElementsByTagName("minHomeDiskFree").item(0);
+        if (elementMinHomeDiskFree != null) {
+            options.minHomeDiskFree = new Options.MinHomeDiskFree();
+            options.minHomeDiskFree.unit = getAttributeOrDefault(elementMinHomeDiskFree, "unit", options.minHomeDiskFree.unit);
+            options.minHomeDiskFree.value = getContentOrDefault(elementMinHomeDiskFree, options.minHomeDiskFree.value);
+        }
         options.maxFolderConcurrency = getContentOrDefault(elementOptions.getElementsByTagName("maxFolderConcurrency").item(0), options.maxFolderConcurrency);
         options.crURL = getContentOrDefault(elementOptions.getElementsByTagName("crashReportingURL").item(0), options.crURL);
         options.crashReportingEnabled =getContentOrDefault(elementOptions.getElementsByTagName("crashReportingEnabled").item(0), options.crashReportingEnabled);
