@@ -39,6 +39,7 @@ import javax.inject.Inject;
 public class RunConditionMonitor {
 
     private static final String TAG = "RunConditionMonitor";
+    private static final long POWER_CHANGE_DEBOUNCE_MS = 500;
 
     private Boolean ENABLE_VERBOSE_LOG = false;
 
@@ -96,6 +97,12 @@ public class RunConditionMonitor {
     private String mRunDecisionExplanation = "";
     private boolean mOnExternalPower;
     private int mBatteryPercentage = -1;
+    private boolean mPowerChangePending;
+    private final Handler mPowerChangeHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mApplyPowerChange = () -> {
+        mPowerChangePending = false;
+        updateShouldRunDecision();
+    };
 
     /**
      * Only relevant if the user has enabled turning Syncthing on by
@@ -221,6 +228,7 @@ public class RunConditionMonitor {
 
     public void shutdown() {
         LogV("Shutting down");
+        mPowerChangeHandler.removeCallbacks(mApplyPowerChange);
         mPreferences.unregisterOnSharedPreferenceChangeListener(mMinimumBatteryLevelListener);
         JobUtils.cancelAllScheduledJobs(mContext);
         if (mSyncStatusObserverHandle != null) {
@@ -251,8 +259,11 @@ public class RunConditionMonitor {
                 boolean wasOnExternalPower = mOnExternalPower;
                 boolean wasBelowMinimum = isBelowMinimumBatteryLevel();
                 updateBatteryState(intent);
-                if (wasOnExternalPower != mOnExternalPower
-                        || wasBelowMinimum != isBelowMinimumBatteryLevel()) {
+                if (wasOnExternalPower != mOnExternalPower) {
+                    mPowerChangePending = true;
+                    mPowerChangeHandler.removeCallbacks(mApplyPowerChange);
+                    mPowerChangeHandler.postDelayed(mApplyPowerChange, POWER_CHANGE_DEBOUNCE_MS);
+                } else if (!mPowerChangePending && wasBelowMinimum != isBelowMinimumBatteryLevel()) {
                     updateShouldRunDecision();
                 }
             }
