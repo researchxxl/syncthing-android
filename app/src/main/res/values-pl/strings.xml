@@ -749,4 +749,7 @@
         <item quantity="other">Lokalnie: %1$d plików • %2$s</item>
     </plurals>
     <string name="show_quick_exit_button_title">Wyświetl przycisk szybkiego wyjścia w widoku głównym</string>
+    <string name="maximum_versioning_size">Maksymalny łączny rozmiar (MiB)</string>
+    <string name="maximum_versioning_size_mib">0 oznacza brak ograniczeń</string>
+    <string name="maximum_versioning_size_description">Maksymalny łączny rozmiar plików objętych wersjonowaniem. Podczas czyszczenia najstarsze pliki są usuwane, aby nie przekroczyć tego ograniczenia.</string>
 </resources>
