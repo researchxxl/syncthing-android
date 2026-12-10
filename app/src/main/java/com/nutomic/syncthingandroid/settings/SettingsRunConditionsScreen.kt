@@ -38,13 +38,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import androidx.core.content.edit
 import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.EntryProviderScope
-import androidx.preference.PreferenceManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
@@ -225,14 +223,7 @@ fun SettingsRunConditionsScreen() {
                 title = { Text(stringResource(R.string.minimum_battery_level_title)) },
                 summary = { Text(stringResource(R.string.minimum_battery_level_summary, batteryLevelLabel(minimumBatteryLevel))) },
                 value = minimumBatteryLevel,
-                onValueChange = {
-                    // The service reads SharedPreferences when leaving this screen.
-                    PreferenceManager.getDefaultSharedPreferences(context).edit {
-                        putInt(Constants.PREF_MINIMUM_BATTERY_LEVEL, it)
-                    }
-                    minimumBatteryLevel = it
-                    pendingEvaluation = true
-                },
+                onValueChange = { minimumBatteryLevel = it },
                 values = (0..95 step 5).toList(),
                 valueToText = { AnnotatedString(batteryLevelLabel(it)) },
                 enabled = powerSource != Constants.PowerSource.CHARGER,

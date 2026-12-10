@@ -113,6 +113,13 @@ public class RunConditionMonitor {
     @Inject
     SharedPreferences mPreferences;
 
+    private final SharedPreferences.OnSharedPreferenceChangeListener mMinimumBatteryLevelListener =
+            (preferences, key) -> {
+                if (Constants.PREF_MINIMUM_BATTERY_LEVEL.equals(key)) {
+                    updateShouldRunDecision();
+                }
+            };
+
     /**
      * Sending callback notifications through OnShouldRunChangedListener is enabled if not null.
      */
@@ -188,6 +195,7 @@ public class RunConditionMonitor {
         }
 
         // Initially determine if syncthing should run under current circumstances.
+        mPreferences.registerOnSharedPreferenceChangeListener(mMinimumBatteryLevelListener);
         updateShouldRunDecision();
 
         // Initially schedule the SyncTrigger job.
@@ -213,6 +221,7 @@ public class RunConditionMonitor {
 
     public void shutdown() {
         LogV("Shutting down");
+        mPreferences.unregisterOnSharedPreferenceChangeListener(mMinimumBatteryLevelListener);
         JobUtils.cancelAllScheduledJobs(mContext);
         if (mSyncStatusObserverHandle != null) {
             ContentResolver.removeStatusChangeListener(mSyncStatusObserverHandle);
@@ -744,6 +753,7 @@ public class RunConditionMonitor {
 
     private void updateBatteryState(@Nullable Intent intent) {
         if (intent == null) {
+            LogV("updateBatteryState: No battery status intent available");
             return;
         }
         int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);

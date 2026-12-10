@@ -519,7 +519,7 @@
     <string name="power_source_title">Run when device is powered by</string>
     <string name="minimum_battery_level_title">Minimum battery level</string>
     <string name="minimum_battery_level_off">Off (0%)</string>
-    <string name="minimum_battery_level_summary">%1$s · Applies only while on battery power.</string>
+    <string name="minimum_battery_level_summary">%1$s · Applies while on battery power.</string>
     <string name="reason_below_minimum_battery_level">The battery is below the configured minimum of %1$d%%.</string>
 
     <string name="power_source_ac_and_battery_power">AC and battery power.</string>
