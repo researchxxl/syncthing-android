@@ -1,7 +1,6 @@
 @echo off
 cls
 SET "SCRIPT_PATH=%~dp0"
-cd /d "%SCRIPT_PATH%"
 REM 
 REM Script Consts.
 REM 
