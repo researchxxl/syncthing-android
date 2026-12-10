@@ -408,7 +408,7 @@ public class ConfigXml {
                 // Enable "fsWatcherEnabled" attribute and set default delay.
                 Log.i(TAG, "Set 'fsWatcherEnabled', 'fsWatcherDelayS' on folder " + r.getAttribute("id"));
                 r.setAttribute("fsWatcherEnabled", Boolean.toString(defaultFolder.fsWatcherEnabled));
-                r.setAttribute("fsWatcherDelayS", Float.toString(defaultFolder.fsWatcherDelayS));
+                r.setAttribute("fsWatcherDelayS", ConfigXmlNumber.format(defaultFolder.fsWatcherDelayS));
             }
 
             /**
@@ -659,8 +659,8 @@ public class ConfigXml {
                 r.setAttribute("path", folder.path);
                 r.setAttribute("type", folder.type);
                 r.setAttribute("autoNormalize", Boolean.toString(folder.autoNormalize));
-                r.setAttribute("fsWatcherDelayS", Float.toString(folder.fsWatcherDelayS));
-                r.setAttribute("fsWatcherTimeoutS", Float.toString(folder.fsWatcherTimeoutS));
+                r.setAttribute("fsWatcherDelayS", ConfigXmlNumber.format(folder.fsWatcherDelayS));
+                r.setAttribute("fsWatcherTimeoutS", ConfigXmlNumber.format(folder.fsWatcherTimeoutS));
                 r.setAttribute("fsWatcherEnabled", Boolean.toString(folder.fsWatcherEnabled));
                 r.setAttribute("ignorePerms", Boolean.toString(folder.ignorePerms));
                 r.setAttribute("rescanIntervalS", Integer.toString(folder.rescanIntervalS));
@@ -673,7 +673,7 @@ public class ConfigXml {
                 setConfigElement(r, "pullerMaxPendingKiB", Integer.toString(folder.pullerMaxPendingKiB));
                 setConfigElement(r, "scanProgressIntervalS", Integer.toString(folder.scanProgressIntervalS));
                 setConfigElement(r, "pullerPauseS", Integer.toString(folder.pullerPauseS));
-                setConfigElement(r, "pullerDelayS", Float.toString(folder.pullerDelayS));
+                setConfigElement(r, "pullerDelayS", ConfigXmlNumber.format(folder.pullerDelayS));
                 setConfigElement(r, "disableSparseFiles", folder.disableSparseFiles);
                 setConfigElement(r, "markerName", folder.markerName);
                 setConfigElement(r, "copyOwnershipFromParent", folder.copyOwnershipFromParent);
@@ -748,7 +748,7 @@ public class ConfigXml {
                     r.appendChild(nodeMinDiskFree);
                     elementMinDiskFree = (Element) nodeMinDiskFree;
                     elementMinDiskFree.setAttribute("unit", folder.minDiskFree.unit);
-                    setConfigElement(r, "minDiskFree", Float.toString(folder.minDiskFree.value));
+                    setConfigElement(r, "minDiskFree", ConfigXmlNumber.format(folder.minDiskFree.value));
                 }
 
                 // Versioning
