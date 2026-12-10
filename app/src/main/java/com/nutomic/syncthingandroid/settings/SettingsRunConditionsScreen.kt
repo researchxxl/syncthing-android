@@ -223,7 +223,10 @@ fun SettingsRunConditionsScreen() {
                 title = { Text(stringResource(R.string.minimum_battery_level_title)) },
                 summary = { Text(stringResource(R.string.minimum_battery_level_summary, batteryLevelLabel(minimumBatteryLevel))) },
                 value = minimumBatteryLevel,
-                onValueChange = { minimumBatteryLevel = it },
+                onValueChange = {
+                    minimumBatteryLevel = it
+                    pendingEvaluation = true
+                },
                 values = (0..95 step 5).toList(),
                 valueToText = { AnnotatedString(batteryLevelLabel(it)) },
                 enabled = powerSource != Constants.PowerSource.CHARGER,
