@@ -89,7 +89,7 @@ public class Options {
      * crAutoEnabled                   (crash reporting after upgrade to v1.2.0)
      */
     public static class MinHomeDiskFree {
-        public double value = 1;
+        public float value = 1;
         public String unit = "%";
     }
 

@@ -440,8 +440,12 @@ public class ConfigXml {
         }
     }
 
-    private Double getAttributeOrDefault(final Element element, String attribute, Double defaultValue) {
-        return element.hasAttribute(attribute) ? ConfigXmlNumber.parse(element.getAttribute(attribute)) : defaultValue;
+    private Float getAttributeOrDefault(final Element element, String attribute, Float defaultValue) {
+        try {
+            return element.hasAttribute(attribute) ? Float.parseFloat(element.getAttribute(attribute)) : defaultValue;
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
     }
 
     private String getAttributeOrDefault(final Element element, String attribute, String defaultValue) {
@@ -472,8 +476,12 @@ public class ConfigXml {
         }
     }
 
-    private Double getContentOrDefault(final Node node, Double defaultValue) {
-        return (node == null) ? defaultValue : ConfigXmlNumber.parse(node.getTextContent());
+    private Float getContentOrDefault(final Node node, Float defaultValue) {
+        try {
+            return (node == null) ? defaultValue : Float.parseFloat(node.getTextContent());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
     }
 
     private String getContentOrDefault(final Node node, String defaultValue) {
@@ -630,7 +638,6 @@ public class ConfigXml {
     }
 
     public void addFolder(final Folder folder) {
-        validateFolderNumbers(folder);
         Log.d(TAG, "addFolder: folder.id=" + folder.id);
         Node nodeConfig = mConfig.getDocumentElement();
         Node nodeFolder = mConfig.createElement("folder");
@@ -641,7 +648,6 @@ public class ConfigXml {
     }
 
     public void updateFolder(final Folder folder) {
-        validateFolderNumbers(folder);
         String localDeviceID = getLocalDeviceIDfromPref();
         NodeList nodeFolders = mConfig.getDocumentElement().getElementsByTagName("folder");
         for (int i = 0; i < nodeFolders.getLength(); i++) {
@@ -774,15 +780,6 @@ public class ConfigXml {
 
                 break;
             }
-        }
-    }
-
-    private void validateFolderNumbers(Folder folder) {
-        ConfigXmlNumber.format(folder.fsWatcherDelayS);
-        ConfigXmlNumber.format(folder.fsWatcherTimeoutS);
-        ConfigXmlNumber.format(folder.pullerDelayS);
-        if (folder.minDiskFree != null) {
-            ConfigXmlNumber.format(folder.minDiskFree.value);
         }
     }
 
