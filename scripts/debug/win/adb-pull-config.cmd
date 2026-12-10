@@ -9,13 +9,16 @@ SET /P PACKAGE_NAME=< "%PROJECT_ROOT%\scripts\debug\package_id.txt"
 REM 
 REM 	SET DATA_ROOT=/data/user/0
 SET DATA_ROOT=/data/data
+REM
+echo Enter filter:
+SET /P FILTER=
 REM 
 :loopMe
 cls
-adb pull "/storage/emulated/0/backups/syncthing/config.zip" "%SCRIPT_PATH%config.zip"
+IF NOT DEFINED FILTER adb pull "/storage/emulated/0/backups/syncthing/config.zip" "%SCRIPT_PATH%config.zip"
 adb shell "su root cat %DATA_ROOT%/%PACKAGE_NAME%/files/config.xml" > "%SCRIPT_PATH%config.xml"
 call :psConvertFileFromCRLFtoLF "%SCRIPT_PATH%config.xml"
-IF EXIST "%SCRIPT_PATH%config.xml" TYPE "%SCRIPT_PATH%config.xml" | more
+IF EXIST "%SCRIPT_PATH%config.xml" call :showConfig
 echo.
 pause
 echo.
@@ -37,4 +40,10 @@ IF NOT EXIST %TMP_PSCFFCL_FULLFN% call :logAdd "[ERROR] psConvertFileFromCRLFtoL
 REM call :logAdd "[INFO] psConvertFileFromCRLFtoLF: Converting [%TMP_PSCFFCL_FULLFN%] ..."
 powershell -NoLogo -NoProfile -ExecutionPolicy ByPass -Command "Set-Content -Path '%TMP_PSCFFCL_FULLFN%' -NoNewLine -Value (Get-Content '%TMP_PSCFFCL_FULLFN%' -Raw).Replace(\"`r`n\",\"`n\")" 2> NUL:
 REM 
+goto :eof
+
+
+:showConfig
+IF NOT DEFINED FILTER TYPE "%SCRIPT_PATH%config.xml"
+IF DEFINED FILTER TYPE "%SCRIPT_PATH%config.xml" | findstr /i /c:"%FILTER%"  | findstr /v /c:"<device id="""""
 goto :eof
