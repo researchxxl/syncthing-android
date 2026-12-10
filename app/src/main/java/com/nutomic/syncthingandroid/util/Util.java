@@ -271,7 +271,7 @@ public class Util {
          * Wait for process to end.
          */
         while (!getProcessPIDs(processName, useRoot).isEmpty()) {
-            SystemClock.sleep(50);
+            SystemClock.sleep(150);
         }
         Log.d(TAG, "killProcess: No more instances of [" + processName + "] running");
     }
