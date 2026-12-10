@@ -25,6 +25,7 @@ public class SimpleVersioningFragment extends Fragment {
         mArguments = getArguments();
         fillArguments();
         updateNumberPicker();
+        VersioningMaxSize.setup(view, mArguments);
         return view;
     }
 
@@ -34,6 +35,9 @@ public class SimpleVersioningFragment extends Fragment {
         }
         if (!mArguments.containsKey("cleanoutDays")){
             mArguments.putString("cleanoutDays", "0");
+        }
+        if (!mArguments.containsKey("maxSize")) {
+            mArguments.putString("maxSize", "0");
         }
     }
 

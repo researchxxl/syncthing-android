@@ -33,6 +33,14 @@ public class PermissionUtil {
         return Environment.isExternalStorageManager();
     }
 
+    public static boolean haveLocalNetworkPermission(@NonNull Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
+            return true;
+        }
+        return ContextCompat.checkSelfPermission(context,
+                Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED;
+    }
+
     public static void requestStoragePermission(@NonNull Activity activity, final int requestCode) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             ActivityCompat.requestPermissions(activity,

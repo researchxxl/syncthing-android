@@ -164,7 +164,7 @@ class OnboardingActivity : ThemedAppCompatActivity() {
         val haveStoragePermission = haveStoragePermission()
         val haveIgnoreDozePermission = haveIgnoreDozePermission()
         val haveLocationPermission = haveLocationPermission()
-        val haveLocalNetworkPermission = haveLocalNetworkPermission()
+        val haveLocalNetworkPermission = PermissionUtil.haveLocalNetworkPermission(this)
         val haveNotificationPermission = haveNotificationPermission()
         val haveConfig = checkForParseableConfig()
 
@@ -365,7 +365,7 @@ class OnboardingActivity : ThemedAppCompatActivity() {
             hasStoragePermission = haveStoragePermission(),
             hasIgnoreDozePermission = haveIgnoreDozePermission(),
             hasLocationPermission = haveLocationPermission(),
-            hasLocalNetworkPermission = haveLocalNetworkPermission(),
+            hasLocalNetworkPermission = PermissionUtil.haveLocalNetworkPermission(this),
             hasNotificationPermission = haveNotificationPermission(),
             hasConfig = checkForParseableConfig(),
         )
@@ -394,16 +394,6 @@ class OnboardingActivity : ThemedAppCompatActivity() {
         } else { true }
 
         return coarseLocationGranted && backgroundLocationGranted
-    }
-
-    private fun haveLocalNetworkPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
-            return true
-        }
-        return ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_LOCAL_NETWORK
-        ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun haveNotificationPermission(): Boolean {
