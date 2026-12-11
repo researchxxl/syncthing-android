@@ -517,6 +517,10 @@
     <string name="sync_only_wifi_ssids_location_permission_rejected_dialog_content">Starting with Android 8.1, location access is required to be able to read the Wi-Fi\'s name. You can use this feature only if you grant this permission.</string>
 
     <string name="power_source_title">Run when device is powered by</string>
+    <string name="minimum_battery_level_title">Minimum battery level</string>
+    <string name="minimum_battery_level_off">Off (0%)</string>
+    <string name="minimum_battery_level_summary">%1$s · Applies while on battery power.</string>
+    <string name="reason_below_minimum_battery_level">The battery is below the configured minimum of %1$d%%.</string>
 
     <string name="power_source_ac_and_battery_power">AC and battery power.</string>
     <string name="power_source_ac_power">AC power.</string>
