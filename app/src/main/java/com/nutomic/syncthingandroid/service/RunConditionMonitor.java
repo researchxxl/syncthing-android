@@ -113,7 +113,6 @@ public class RunConditionMonitor {
     @Inject
     SharedPreferences mPreferences;
 
-
     /**
      * Sending callback notifications through OnShouldRunChangedListener is enabled if not null.
      */
