@@ -26,6 +26,7 @@ public class Constants {
     public static final String PREF_USE_WIFI_SSID_WHITELIST     = "use_wifi_whitelist";
     public static final String PREF_WIFI_SSID_WHITELIST         = "wifi_ssid_whitelist";
     public static final String PREF_POWER_SOURCE                = "power_source";
+    public static final String PREF_MINIMUM_BATTERY_LEVEL       = "minimum_battery_level";
 
     public final class PowerSource {
         public static final String CHARGER_BATTERY              = "ac_and_battery_power";

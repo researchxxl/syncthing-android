@@ -8,13 +8,13 @@ SET /P PACKAGE_NAME=< "%PROJECT_ROOT%\scripts\debug\package_id.txt"
 where adb >NUL: 2>&1 || (echo [ERROR] adb is missing. Please install it first. Stop. & goto :eof)
 ::
 echo [INFO] Looking for app [%PACKAGE_NAME%]
-FOR /F "delims=" %%I IN ('adb shell pidof %PACKAGE_NAME%') DO SET PID=%%I
-IF NOT DEFINED PID echo [ERROR] Syncthing-Fork DEBUG is NOT installed or NOT running. & FOR /F "delims=" %%I IN ('adb shell pidof %PACKAGE_NAME:.debug=%') DO SET PID=%%I
+SET PID=
+FOR /F "delims=" %%I IN ('adb shell pidof %PACKAGE_NAME%') DO SET PID=--pid=%%I
+IF NOT DEFINED PID echo [ERROR] Syncthing-Fork DEBUG is NOT installed or NOT running. & FOR /F "delims=" %%I IN ('adb shell pidof %PACKAGE_NAME:.debug=%') DO SET PID=--pid=%%I
 IF NOT DEFINED PID echo [ERROR] Syncthing-Fork RELEASE is NOT installed or NOT running.
 ::
-IF DEFINED PID echo [INFO] Found PID: %PID%
-timeout /nobreak 3 >NUL:
-IF DEFINED PID adb logcat --pid=%PID% *:V
-IF NOT DEFINED PID adb logcat *:V
+IF DEFINED PID echo [INFO] Found %PID%
+timeout /nobreak 2 >NUL:
+adb logcat %PID% *:V | findstr /i /v /c:"EGL_emulation" /c:"D HWUI" /c:"TrafficStats" /c:"E Volley" /c:"WindowOnBackDispatcher"
 ::
 goto :eof

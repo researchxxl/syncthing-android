@@ -8,7 +8,7 @@ SET "APK_FULLFN=%PROJECT_ROOT%\app\build\outputs\apk\debug\app-debug.apk"
 ::
 dir "%APK_FULLFN%"
 IF NOT EXIST "%APK_FULLFN%" pause
-adb install -r "%APK_FULLFN%"
+adb install -r "%APK_FULLFN%" || (pause & goto :eof)
 ::
 IF DEFINED TEST_ONBOARDING goto :eof
 adb shell dumpsys deviceidle whitelist +%PACKAGE_NAME%
