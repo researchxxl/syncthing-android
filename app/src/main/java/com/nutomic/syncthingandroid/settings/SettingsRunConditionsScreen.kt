@@ -82,6 +82,10 @@ fun SettingsRunConditionsScreen() {
     val powerSourceNames = stringArrayResource(R.array.power_source_entries)
     val powerSourceValues = stringArrayResource(R.array.power_source_values)
     var powerSource by rememberPreferenceState(Constants.PREF_POWER_SOURCE, powerSourceValues[0])
+    var minimumBatteryLevel by rememberPreferenceState(Constants.PREF_MINIMUM_BATTERY_LEVEL, 0)
+    val minimumBatteryLevelOff = stringResource(R.string.minimum_battery_level_off)
+
+    fun batteryLevelLabel(level: Int) = if (level == 0) minimumBatteryLevelOff else "$level%"
 
     var respectBatterySaving by rememberPreferenceState(Constants.PREF_RESPECT_BATTERY_SAVING, true)
     var respectMasterSync by rememberPreferenceState(Constants.PREF_RESPECT_MASTER_SYNC, false)
@@ -212,6 +216,20 @@ fun SettingsRunConditionsScreen() {
                 valueToText = { value ->
                     AnnotatedString(powerSourceNames[powerSourceValues.indexOf(value)])
                 }
+            )
+        }
+        item {
+            ListPreference(
+                title = { Text(stringResource(R.string.minimum_battery_level_title)) },
+                summary = { Text(stringResource(R.string.minimum_battery_level_summary, batteryLevelLabel(minimumBatteryLevel))) },
+                value = minimumBatteryLevel,
+                onValueChange = {
+                    minimumBatteryLevel = it
+                    pendingEvaluation = true
+                },
+                values = (0..95 step 5).toList(),
+                valueToText = { AnnotatedString(batteryLevelLabel(it)) },
+                enabled = powerSource != Constants.PowerSource.CHARGER,
             )
         }
         item {

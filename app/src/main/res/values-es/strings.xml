@@ -791,4 +791,16 @@
     <string name="more_options">Más opciones</string>
     <string name="show_exact_times">Mostrar horas exactas</string>
     <string name="web_gui_load_failed">No se pudo cargar la interfaz web. Por favor, captura un registro de depuración e informa del problema.</string>
+    <plurals name="folder_local_status">
+        <item quantity="one">Local: %1$d archivo • %2$s</item>
+        <item quantity="many">Local: %1$d archivos • %2$s</item>
+        <item quantity="other">Local: %1$d archivos • %2$s</item>
+    </plurals>
+    <string name="wiki_open_setup_guide">Abre la guía de configuración en la wiki</string>
+    <string name="custom_cert_apply_failed_title">No se pudo aplicar el certificado</string>
+    <string name="custom_cert_failed_rejected">Syncthing no pudo cargar este certificado y su clave, por lo que ha creado un nuevo certificado autofirmado en su lugar. Se ha restaurado tu certificado anterior.\n\nLa causa más habitual es una clave privada cifrada o que no coincide con el certificado. Syncthing necesita una clave sin cifrar que coincida con el certificado.</string>
+    <string name="custom_cert_failed_not_online">Syncthing no volvió a estar en línea con el nuevo certificado. Se ha restaurado tu certificado anterior.</string>
+    <string name="hide_from_recents_title">Ocultar de aplicaciones recientes</string>
+    <string name="hide_from_recents_summary">Predeterminado: desactivado. Oculta las tareas de la aplicación del selector de aplicaciones recientes. Esto solo cambia la visibilidad de las tareas, no la sincronización ni las restricciones en segundo plano de Android.</string>
+    <string name="show_quick_exit_button_title">Mostrar botón de salida rápida en la vista principal</string>
 </resources>
