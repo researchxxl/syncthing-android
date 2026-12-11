@@ -263,6 +263,7 @@ public class SyncthingService extends Service {
         super.onCreate();
         ((SyncthingApp) getApplication()).component().inject(this);
         ENABLE_VERBOSE_LOG = AppPrefs.getPrefVerboseLog(mPreferences);
+        RunConditionMonitor.updateServiceState(this, mCurrentState);
         LogV("onCreate");
         mConfigRouter = new ConfigRouter(SyncthingService.this);
         mHandler = new Handler();
@@ -323,7 +324,7 @@ public class SyncthingService extends Service {
                  * use for clean shutdown to take place. Instead, we will immediately shutdown the crashed
                  * instance forcefully.
                  */
-                mCurrentState = State.ERROR;
+                onServiceStateChange(State.ERROR);
                 shutdown(State.DISABLED);
             } else {
                 // Graceful shutdown.
@@ -735,6 +736,7 @@ public class SyncthingService extends Service {
             }
             mSyncthingRunnable = null;
         }
+        RunConditionMonitor.updateServiceState(this, newState);
     }
 
     public @Nullable
@@ -789,6 +791,11 @@ public class SyncthingService extends Service {
         }
         Log.i(TAG, "onServiceStateChange: from " + mCurrentState + " to " + newState);
         mCurrentState = newState;
+        // DISABLED is set before teardown. Publish STOPPED only after shutdown()
+        // has waited for the native process thread to finish.
+        if (newState != State.DISABLED) {
+            RunConditionMonitor.updateServiceState(this, newState);
+        }
         mHandler.post(() -> {
             mNotificationHandler.updatePersistentNotification(this);
             Iterator<OnServiceStateChangeListener> it = mOnServiceStateChangeListeners.iterator();
