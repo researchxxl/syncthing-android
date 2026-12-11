@@ -7,8 +7,8 @@ ndk-version = "30.0.16248370"
 target-sdk = "37"
 
 # App version
-version-code = "2020000"
-version-name = "2.2.0.0"
+version-code = "2020001"
+version-name = "2.2.0.1"
 
 # External SDK versions
 go_version = "1.27.5"

@@ -1,12 +1,12 @@
 ### Enhancements
-- feat(MainActivity): add setting to hide quick exit button (#464)
+- feat(folder, ui): add max file size to trashcan and simple versioners by @researchxxl
+- feat(run-conditions): add a configurable minimum battery level (#472) by @anchoringpoint
 
 ### Fixes
-- Syncthing v2.2.0 upstream security fix
-- fix(ConfigXml): update model
-- fix(MainActivity): handle missing local network permission on resume (#466)
-- fix(ConfigXml): preserve device group (#463)
+- fix(ConfigXml): null must be written as empty string
+- fix(model): properly persist all config.xml options
+- fix(SyncthingService): kill process needs to be before port check
 
 ### Other
-- updated dependencies
+- updated go to 1.27.5
 - updated translations
