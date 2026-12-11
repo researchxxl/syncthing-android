@@ -785,4 +785,11 @@
         <item quantity="other">本地：%1$d 个文件 • %2$s</item>
     </plurals>
     <string name="show_quick_exit_button_title">在主视图中显示快速退出按钮</string>
+    <string name="maximum_versioning_size">最大总大小（MiB）</string>
+    <string name="maximum_versioning_size_mib">0 表示无限制</string>
+    <string name="maximum_versioning_size_description">版本化文件的最大总大小。清理过程中会移除最旧的文件，以保持在此限制之内。</string>
+    <string name="minimum_battery_level_title">最低电池电量</string>
+    <string name="minimum_battery_level_off">已关闭（0%）</string>
+    <string name="minimum_battery_level_summary">%1$s · 电池供电时生效。</string>
+    <string name="reason_below_minimum_battery_level">电池电量低于配置的最低值 %1$d%%.</string>
 </resources>

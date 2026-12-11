@@ -749,4 +749,11 @@
         <item quantity="other">Lokalnie: %1$d plików • %2$s</item>
     </plurals>
     <string name="show_quick_exit_button_title">Wyświetl przycisk szybkiego wyjścia w widoku głównym</string>
+    <string name="maximum_versioning_size">Maksymalny łączny rozmiar (MiB)</string>
+    <string name="maximum_versioning_size_mib">0 oznacza brak ograniczeń</string>
+    <string name="maximum_versioning_size_description">Maksymalny łączny rozmiar plików objętych wersjonowaniem. Podczas czyszczenia najstarsze pliki są usuwane, aby nie przekroczyć tego ograniczenia.</string>
+    <string name="minimum_battery_level_off">Wyłącz (0%)</string>
+    <string name="minimum_battery_level_summary">%1$s · Obowiązuje podczas pracy na zasilaniu bateryjnym.</string>
+    <string name="minimum_battery_level_title">Minimalny poziom naładowania baterii</string>
+    <string name="reason_below_minimum_battery_level">Poziom naładowania baterii jest niższy od ustawionego minimum %1$d%%.</string>
 </resources>
