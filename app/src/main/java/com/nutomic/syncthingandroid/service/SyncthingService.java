@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Environment;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.os.Looper;
 import android.util.Log;
 
@@ -170,8 +171,31 @@ public class SyncthingService extends Service {
          */
         FAILED_CERT_REJECTED,
         /** Syncthing did not come back online at all; the previous certificate was restored. */
-        FAILED_NOT_ONLINE
+        FAILED_NOT_ONLINE,
+        /**
+         * Nothing was written. Syncthing is not running, so it cannot be restarted to confirm the
+         * certificate took, and the key could not be fully checked here either. Applying would mean
+         * writing an unverified pair with no way to roll it back.
+         */
+        FAILED_NEEDS_RUNNING
     }
+
+    /**
+     * State of a certificate replace/reset, held here rather than in the screen that started it.
+     * The operation outlives its caller: it stops and restarts the binary, which takes seconds, and
+     * a rotation or a dark-mode switch in the meantime destroys the composition. Keeping it here
+     * means the result still reaches whatever screen exists when it arrives, and a recreated screen
+     * can tell that one is already running instead of offering to start a second.
+     */
+    private boolean mHttpsCertOpInFlight = false;
+    private boolean mHttpsCertOpIsReset = false;
+    @Nullable
+    private HttpsCertReplaceResult mHttpsCertOpResult = null;
+    @Nullable
+    private String mHttpsCertOpDetail = null;
+    private long mHttpsCertOpResultAt = 0L;
+    @Nullable
+    private OnHttpsCertReplaceResultListener mHttpsCertOpListener = null;
 
     public interface OnHttpsCertReplaceResultListener {
         void onResult(HttpsCertReplaceResult result, @Nullable String errorDetail);
@@ -1096,6 +1120,8 @@ public class SyncthingService extends Service {
      * a terminal state (e.g. the binary crashed via a path that doesn't transition to ERROR).
      */
     private static final long HTTPS_CERT_VERIFY_TIMEOUT_MS = 30000;
+    /** How long a finished result waits for a screen to come back and collect it. */
+    private static final long HTTPS_CERT_OP_HANDOVER_MS = 30_000L;
 
     /**
      * Replaces the Web GUI HTTPS certificate and key with the supplied PEM bytes, then restarts
@@ -1106,24 +1132,97 @@ public class SyncthingService extends Service {
      * The whole start/stop lifecycle is marshalled onto the main thread because the binary
      * orchestration fields are only safe to touch there.
      */
-    public void replaceHttpsCertificate(byte[] certPem, byte[] keyPem,
-                                        OnHttpsCertReplaceResultListener listener) {
-        mHandler.post(() -> doReplaceHttpsCertificate(certPem, keyPem, listener));
+    /** Whether a certificate replace/reset is running right now. */
+    public boolean isHttpsCertOpInFlight() {
+        return mHttpsCertOpInFlight;
+    }
+
+    /** Whether the operation being reported was a reset rather than a replace. */
+    public boolean isHttpsCertOpReset() {
+        return mHttpsCertOpIsReset;
+    }
+
+    /**
+     * Registers the observer for certificate replace/reset results. A result that arrived while no
+     * observer was registered — the screen was mid-recreation — is held and delivered here rather
+     * than dropped.
+     */
+    public void setHttpsCertOpListener(@Nullable OnHttpsCertReplaceResultListener listener) {
+        mHttpsCertOpListener = listener;
+        if (listener == null || mHttpsCertOpResult == null) {
+            return;
+        }
+        // A handover covers a screen being recreated, which takes a moment. Someone who left the
+        // screen mid-apply and comes back much later should not be met with the toast and the
+        // automatic exit belonging to an attempt they have forgotten about.
+        if (SystemClock.elapsedRealtime() - mHttpsCertOpResultAt > HTTPS_CERT_OP_HANDOVER_MS) {
+            mHttpsCertOpResult = null;
+            mHttpsCertOpDetail = null;
+            return;
+        }
+        deliverHttpsCertOpResult();
+    }
+
+    private void finishHttpsCertOp(HttpsCertReplaceResult result, @Nullable String detail) {
+        mHttpsCertOpInFlight = false;
+        mHttpsCertOpResult = result;
+        mHttpsCertOpDetail = detail;
+        mHttpsCertOpResultAt = SystemClock.elapsedRealtime();
+        if (mHttpsCertOpListener != null) {
+            deliverHttpsCertOpResult();
+        }
+    }
+
+    private void deliverHttpsCertOpResult() {
+        final HttpsCertReplaceResult result = mHttpsCertOpResult;
+        final String detail = mHttpsCertOpDetail;
+        mHttpsCertOpResult = null;
+        mHttpsCertOpDetail = null;
+        mHttpsCertOpListener.onResult(result, detail);
+    }
+
+    /**
+     * @param keyFullyVerified whether the key check passed outright, as opposed to only warning. A
+     * warning is safe when Syncthing is running, because the post-restart fingerprint check catches
+     * what the warning could not rule out; with Syncthing stopped there is no such backstop.
+     */
+    public void replaceHttpsCertificate(byte[] certPem, byte[] keyPem, boolean keyFullyVerified) {
+        if (mHttpsCertOpInFlight) {
+            return;
+        }
+        mHttpsCertOpInFlight = true;
+        mHttpsCertOpIsReset = false;
+        mHandler.post(() -> doReplaceHttpsCertificate(certPem, keyPem, keyFullyVerified,
+                this::finishHttpsCertOp));
     }
 
     /**
      * Deletes the user-supplied HTTPS certificate/key so Syncthing regenerates a fresh self-signed
      * certificate at the next start, then restarts (with rollback on failure).
      */
-    public void resetHttpsCertificate(OnHttpsCertReplaceResultListener listener) {
-        mHandler.post(() -> doResetHttpsCertificate(listener));
+    public void resetHttpsCertificate() {
+        if (mHttpsCertOpInFlight) {
+            return;
+        }
+        mHttpsCertOpInFlight = true;
+        mHttpsCertOpIsReset = true;
+        mHandler.post(() -> doResetHttpsCertificate(this::finishHttpsCertOp));
     }
 
-    private void doReplaceHttpsCertificate(byte[] certPem, byte[] keyPem,
+    private void doReplaceHttpsCertificate(byte[] certPem, byte[] keyPem, boolean keyFullyVerified,
                                            OnHttpsCertReplaceResultListener listener) {
         // shutdown() defers while STARTING; wait it out so our file writes don't race the binary.
         if (mCurrentState == State.STARTING) {
-            mHandler.postDelayed(() -> doReplaceHttpsCertificate(certPem, keyPem, listener), 1000);
+            mHandler.postDelayed(
+                    () -> doReplaceHttpsCertificate(certPem, keyPem, keyFullyVerified, listener), 1000);
+            return;
+        }
+
+        // Refuse before touching anything. With Syncthing stopped the files are written, the backups
+        // are dropped and verification waits for the next start, so a key we could not fully check
+        // would be applied with nothing left to roll back to.
+        if (!mLastDeterminedShouldRun && !keyFullyVerified) {
+            listener.onResult(HttpsCertReplaceResult.FAILED_NEEDS_RUNNING, null);
             return;
         }
 

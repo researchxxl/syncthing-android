@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,10 +95,26 @@ fun SettingsCustomCertificateScreen() {
     // and from the certificate on disk respectively.
     var validation by remember { mutableStateOf<CertificateValidator.ValidationResult?>(null) }
     var currentInfo by remember { mutableStateOf<CertificateValidator.CertInfo?>(null) }
-    // Not saved on purpose: an apply in flight cannot survive the composition being torn down, since
-    // its result callback writes to it. Restoring "applying" would strand the spinner forever.
+    // Mirrors the service, which owns the operation. Not saved: it is re-read from the service in
+    // the DisposableEffect below, so a rotation mid-apply comes back showing the spinner rather than
+    // a re-armed Apply button.
     var applying by remember { mutableStateOf(false) }
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
+
+    // The replace/reset outlives this screen — it restarts the binary — so the service holds the
+    // state and hands over the result to whichever composition is alive when it lands.
+    DisposableEffect(stService) {
+        val service = stService
+        if (service != null) {
+            applying = service.isHttpsCertOpInFlight
+            service.setHttpsCertOpListener { outcome, detail ->
+                applying = false
+                applyFailure =
+                    onApplyOutcome(context, navigator, outcome, detail, service.isHttpsCertOpReset)
+            }
+        }
+        onDispose { service?.setHttpsCertOpListener(null) }
+    }
 
     LaunchedEffect(Unit) {
         currentInfo = withContext(Dispatchers.IO) {
@@ -200,10 +217,15 @@ fun SettingsCustomCertificateScreen() {
                             if (result != null && result.canApply && service != null && !applying) {
                                 applying = true
                                 applyFailure = null
-                                service.replaceHttpsCertificate(result.certPem, result.keyPem) { outcome, detail ->
-                                    applying = false
-                                    applyFailure = onApplyOutcome(context, navigator, outcome, detail)
+                                val keyFullyVerified = result.checks.any {
+                                    it.check == CertificateValidator.Check.KEY &&
+                                            it.status == CertificateValidator.Status.PASS
                                 }
+                                service.replaceHttpsCertificate(
+                                    result.certPem,
+                                    result.keyPem,
+                                    keyFullyVerified,
+                                )
                             }
                         },
                         enabled = canApply,
@@ -261,23 +283,7 @@ fun SettingsCustomCertificateScreen() {
                     if (service != null && !applying) {
                         applying = true
                         applyFailure = null
-                        service.resetHttpsCertificate { outcome, detail ->
-                            applying = false
-                            applyFailure = if (isSuccess(outcome)) {
-                                Toast.makeText(
-                                    context.applicationContext,
-                                    R.string.custom_cert_reset_done,
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                                navigator.navigateUp()
-                                null
-                            } else {
-                                ApplyFailure(
-                                    outcome ?: SyncthingService.HttpsCertReplaceResult.FAILED,
-                                    detail,
-                                )
-                            }
-                        }
+                        service.resetHttpsCertificate()
                     }
                 }) { Text(stringResource(android.R.string.ok)) }
             },
@@ -376,12 +382,10 @@ private fun applyFailureMessage(failure: ApplyFailure): String = when (failure.o
         stringResource(R.string.custom_cert_failed_rejected)
     SyncthingService.HttpsCertReplaceResult.FAILED_NOT_ONLINE ->
         stringResource(R.string.custom_cert_failed_not_online)
+    SyncthingService.HttpsCertReplaceResult.FAILED_NEEDS_RUNNING ->
+        stringResource(R.string.custom_cert_failed_needs_running)
     else -> stringResource(R.string.custom_cert_failed, failure.detail ?: "")
 }
-
-private fun isSuccess(outcome: SyncthingService.HttpsCertReplaceResult?): Boolean =
-    outcome == SyncthingService.HttpsCertReplaceResult.SUCCESS ||
-            outcome == SyncthingService.HttpsCertReplaceResult.SUCCESS_PENDING_START
 
 /**
  * Reports the outcome of an apply. Success leaves the screen; failure stays put and is returned so it
@@ -392,10 +396,15 @@ private fun onApplyOutcome(
     navigator: Navigator<SettingsRoute>,
     outcome: SyncthingService.HttpsCertReplaceResult?,
     detail: String?,
+    wasReset: Boolean,
 ): ApplyFailure? {
     when (outcome) {
         SyncthingService.HttpsCertReplaceResult.SUCCESS ->
-            Toast.makeText(context.applicationContext, R.string.custom_cert_applied, Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                context.applicationContext,
+                if (wasReset) R.string.custom_cert_reset_done else R.string.custom_cert_applied,
+                Toast.LENGTH_LONG,
+            ).show()
         SyncthingService.HttpsCertReplaceResult.SUCCESS_PENDING_START ->
             Toast.makeText(context.applicationContext, R.string.custom_cert_applied_pending, Toast.LENGTH_LONG).show()
         else -> return ApplyFailure(outcome ?: SyncthingService.HttpsCertReplaceResult.FAILED, detail)
