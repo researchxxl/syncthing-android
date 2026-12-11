@@ -9,6 +9,8 @@ import android.content.SharedPreferences;
 import android.content.SyncStatusObserver;
 import android.content.res.Resources;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
@@ -451,14 +453,6 @@ public class RunConditionMonitor {
             return new SyncConditionResult(true, "\n" + res.getString(R.string.reason_on_wifi));
         }
 
-        /**
-         * if (prefRunOnWifi && !isWifiOrEthernetConnection()) { return false; }
-         * This is intentionally not returning "false" as the flight mode workaround
-         * relevant for some phone models needs to be done by the code below.
-         * ConnectivityManager.getActiveNetworkInfo() returns "null" on those phones which
-         * results in assuming !isWifiOrEthernetConnection even if the phone is connected
-         * to wifi during flight mode, see {@link isWifiOrEthernetConnection}.
-         */
         return new SyncConditionResult(false, "\n" + res.getString(R.string.reason_not_on_wifi));
     }
 
@@ -780,31 +774,22 @@ public class RunConditionMonitor {
     }
 
     private boolean isFlightMode() {
-        ConnectivityManager cm = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo ni = cm.getActiveNetworkInfo();
-        return ni == null;
+        return getActiveNetworkCapabilities() == null;
     }
 
     private boolean isMeteredNetworkConnection() {
+        NetworkCapabilities capabilities = getActiveNetworkCapabilities();
+        if (capabilities == null || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
+            return false;
+        }
+        return !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+    }
+
+    @Nullable
+    private NetworkCapabilities getActiveNetworkCapabilities() {
         ConnectivityManager cm = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo ni = cm.getActiveNetworkInfo();
-        if (ni == null) {
-            // In flight mode.
-            return false;
-        }
-        if (!ni.isConnected()) {
-            // No network connection.
-            return false;
-        }
-        if (ni.getType() == ConnectivityManager.TYPE_ETHERNET) {
-            /**
-             * We treat Wi-Fi and ETHERNET as "Wi-Fi" connection.
-             * Assume ETHERNET connection is un-metered to allow syncing on
-             * Android TV or VirtualBox ETHERNET connection.
-             */
-             return false;
-        }
-        return cm.isActiveNetworkMetered();
+        Network activeNetwork = cm.getActiveNetwork();
+        return activeNetwork == null ? null : cm.getNetworkCapabilities(activeNetwork);
     }
 
     private boolean isMobileDataConnection() {
@@ -844,24 +829,10 @@ public class RunConditionMonitor {
     }
 
     private boolean isWifiOrEthernetConnection() {
-        ConnectivityManager cm = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo ni = cm.getActiveNetworkInfo();
-        if (ni == null) {
-            // In flight mode.
-            return false;
-        }
-        if (!ni.isConnected()) {
-            // No network connection.
-            return false;
-        }
-        switch (ni.getType()) {
-            case ConnectivityManager.TYPE_WIFI:
-            case ConnectivityManager.TYPE_WIMAX:
-            case ConnectivityManager.TYPE_ETHERNET:
-                return true;
-            default:
-                return false;
-        }
+        NetworkCapabilities capabilities = getActiveNetworkCapabilities();
+        return capabilities != null &&
+            (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
     }
 
     private boolean isWifiConnectionWhitelisted(Set<String> whitelistedSsids)
