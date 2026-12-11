@@ -605,6 +605,7 @@ public class RunConditionMonitor {
         }
 
         if (isBelowMinimumBatteryLevel()) {
+            LogV("decideShouldRun: isBelowMinimumBatteryLevel");
             mRunDecisionExplanation = res.getString(R.string.reason_below_minimum_battery_level,
                     mPreferences.getInt(Constants.PREF_MINIMUM_BATTERY_LEVEL, 0));
             return false;
