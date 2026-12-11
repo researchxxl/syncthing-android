@@ -92,6 +92,14 @@ fun SettingsAboutScreen() {
             )
         }
         item {
+            val pizzaUri = stringResource(R.string.pizza_url)
+            Preference(
+                title = { Text(stringResource(R.string.pizza_url_title)) },
+                summary = { Text(stringResource(R.string.pizza_url_summary)) },
+                onClick = { uriHandler.openUri(pizzaUri) },
+            )
+        }
+        item {
             val stPrivacyPolicyUri = stringResource(R.string.privacy_policy_url)
             Preference(
                 title = { Text(stringResource(R.string.privacy_title)) },
