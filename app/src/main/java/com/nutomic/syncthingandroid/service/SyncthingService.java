@@ -717,7 +717,11 @@ public class SyncthingService extends Service {
             Util.killProcess(Constants.FILENAME_SYNCTHING_BINARY);
             if (mSyncthingRunnableThread != null) {
                 LogV("Waiting for mSyncthingRunnableThread to finish after killProcess(Syncthing) ...");
-                Uninterruptibles.joinUninterruptibly(mSyncthingRunnableThread);
+                try {
+                    mSyncthingRunnableThread.join();
+                } catch (InterruptedException e) {
+                    Log.w(TAG, "mSyncthingRunnableThread InterruptedException");
+                }
                 Log.d(TAG, "Finished mSyncthingRunnableThread.");
                 mSyncthingRunnableThread = null;
             }
