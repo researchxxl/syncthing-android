@@ -1,0 +1,12 @@
+### Enhancements
+- feat(folder, ui): add max file size to trashcan and simple versioners by @researchxxl
+- feat(run-conditions): add a configurable minimum battery level (#472) by @anchoringpoint
+
+### Fixes
+- fix(ConfigXml): null must be written as empty string
+- fix(model): properly persist all config.xml options
+- fix(SyncthingService): kill process needs to be before port check
+
+### Other
+- updated go to 1.27.5
+- updated translations

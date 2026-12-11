@@ -32,6 +32,7 @@ public class SystemStatus {
     //      IPv6 local: "listen udp6 [ff12::8384]:21027: bind: Der Zugriff auf einen Socket war aufgrund der Zugriffsrechte des Sockets unzulässig."
     //      global@https://discovery-v6.syncthing.net/v2/: "Post https://discovery-v6.syncthing.net/v2/: dial tcp: lookup discovery-v6.syncthing.net: no such host"
     public Map<String, String> discoveryErrors;
+    public Map<String, SystemStatusDiscoveryStatusElement> discoveryStatus;
 
     // Example: 5
     public int discoveryMethods;

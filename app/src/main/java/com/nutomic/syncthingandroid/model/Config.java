@@ -7,6 +7,7 @@ public class Config {
     public List<Device> devices;
     public List<Folder> folders;
     public Gui gui;
+    public Ldap ldap;
     public Options options;
     public Defaults defaults;
     public List<RemoteIgnoredDevice> remoteIgnoredDevices;

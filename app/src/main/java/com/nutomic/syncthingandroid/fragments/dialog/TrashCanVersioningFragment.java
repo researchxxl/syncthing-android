@@ -25,6 +25,7 @@ public class TrashCanVersioningFragment extends Fragment {
         mArguments = getArguments();
         fillArguments();
         updateNumberPicker();
+        VersioningMaxSize.setup(view, mArguments);
         return view;
     }
 

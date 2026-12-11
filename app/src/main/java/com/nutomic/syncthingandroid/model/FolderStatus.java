@@ -1,5 +1,7 @@
 package com.nutomic.syncthingandroid.model;
 
+import java.util.Map;
+
 public class FolderStatus {
     public String error = "";
     public long errors = 0;
@@ -33,6 +35,7 @@ public class FolderStatus {
     public long receiveOnlyChangedSymlinks = 0;
     public long receiveOnlyTotalItems = 0;
     public long sequence = 0;
+    public Map<String, Long> remoteSequence;
     public String state = "idle";
     public String stateChanged = "";                        // "2019-11-12T20:59:04.9882373Z"
     public long version = 0;

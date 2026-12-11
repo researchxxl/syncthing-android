@@ -40,6 +40,32 @@
             android:layout_height="wrap_content"
             android:text="@string/cleanout_after_description"
             android:layout_margin="10dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:text="@string/maximum_versioning_size"
+            android:textAlignment="center"
+            android:textColor="?attr/colorControlNormal"
+            android:textSize="18sp"
+            android:layout_margin="10dp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/versioning_max_size"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
+            android:inputType="numberDecimal"
+            android:hint="@string/maximum_versioning_size_mib"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/maximum_versioning_size_description"
+            android:layout_margin="10dp" />
     </LinearLayout>
 
 </ScrollView>

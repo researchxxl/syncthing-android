@@ -150,6 +150,12 @@
         <item quantity="other">%1$d / %2$d Files</item>
     </plurals>
 
+    <!-- Local folder file count and size -->
+    <plurals name="folder_local_status">
+        <item quantity="one">Local: %1$d file • %2$s</item>
+        <item quantity="other">Local: %1$d files • %2$s</item>
+    </plurals>
+
     <!-- Format string for conflict file count -->
     <plurals name="conflicts">
         <item quantity="one">%1$d conflict</item>
@@ -511,6 +517,10 @@
     <string name="sync_only_wifi_ssids_location_permission_rejected_dialog_content">Starting with Android 8.1, location access is required to be able to read the Wi-Fi\'s name. You can use this feature only if you grant this permission.</string>
 
     <string name="power_source_title">Run when device is powered by</string>
+    <string name="minimum_battery_level_title">Minimum battery level</string>
+    <string name="minimum_battery_level_off">Off (0%)</string>
+    <string name="minimum_battery_level_summary">%1$s · Applies while on battery power.</string>
+    <string name="reason_below_minimum_battery_level">The battery is below the configured minimum of %1$d%%.</string>
 
     <string name="power_source_ac_and_battery_power">AC and battery power.</string>
     <string name="power_source_ac_power">AC power.</string>
@@ -738,8 +748,9 @@
     <string name="syncthing_forum_url" translatable="false">https://forum.syncthing.net/</string>
 
     <!-- Menu item for pizza -->
-    <string name="pizza_url_title">» Cats love pizza « 😺🍕</string>
-    <string name="pizza_url_summary">With just one tap, you can leave a warm slice of kindness - topped with extra good vibes to keep the cats happily purring along.</string>
+    <string name="pizza_url_title">» Scientists love pizza « 🧑‍🔬🍕</string>
+    <string name="pizza_url_summary">With just one tap, you can leave a warm slice of kindness - topped with extra good vibes to keep the chemicals happily sloshing around.</string>
+    <string name="pizza_url" translatable="false">https://github.com/sponsors/researchxxl</string>
 
     <!-- Menu item linking privacy policy -->
     <string name="privacy_title">Privacy Policy</string>
@@ -757,6 +768,9 @@
 
     <!-- URL of the GitHub wiki -->
     <string name="wiki_url" translatable="false">https://github.com/researchxxl/syncthing-android/tree/main/wiki</string>
+
+    <!-- Summary of a preference row that opens a setup guide on the wiki -->
+    <string name="wiki_open_setup_guide">Opens the setup guide on the wiki</string>
 
     <!-- URL of the Syncthing project homepage -->
     <string name="url_syncthing_homepage" translatable="false">https://syncthing.net</string>
@@ -1082,6 +1096,9 @@
     <string name="maximum_age_description">The maximum time to keep a version (in days, set to 0 to keep versions forever).</string>
     <string name="versions_path_description">Path where versions should be stored (leave empty for the default .stversions directory in the shared folder).</string>
     <string name="cleanout_after_description">The number of days to keep files in the trash can. Zero means forever</string>
+    <string name="maximum_versioning_size">Maximum total size (MiB)</string>
+    <string name="maximum_versioning_size_mib">0 means unlimited</string>
+    <string name="maximum_versioning_size_description">The maximum total size of versioned files. The oldest files are removed during cleanup to stay within this limit.</string>
     <string name="external_versioning_description">The first command line parameter is the folder path and the second parameter is the relative path in the folder.</string>
     <string name="no_versioning_description">Select a versioning type to enable versioning.</string>
 
@@ -1141,6 +1158,9 @@
     <string name="custom_cert_applied">Certificate applied.</string>
     <string name="custom_cert_applied_pending">Saved. It will take effect the next time Syncthing starts.</string>
     <string name="custom_cert_failed">Could not apply the certificate: %1$s</string>
+    <string name="custom_cert_apply_failed_title">Could not apply the certificate</string>
+    <string name="custom_cert_failed_rejected">Syncthing could not load this certificate and key, so it created a new self-signed certificate instead. Your previous certificate has been restored.\n\nThe most common cause is an encrypted or mismatched private key. Syncthing needs an unencrypted key that matches the certificate.</string>
+    <string name="custom_cert_failed_not_online">Syncthing did not come back online with the new certificate. Your previous certificate has been restored.</string>
     <string name="custom_cert_reset_done">Reset to a new self-signed certificate.</string>
     <string name="custom_cert_file_too_large">That file is too large to be a certificate or key.</string>
     <string name="custom_cert_read_failed">Could not read the selected file.</string>
@@ -1148,4 +1168,7 @@
     <string name="cert_check_trust">Trusted by this device</string>
     <string name="cert_check_validity">Validity period</string>
     <string name="cert_check_key">Private key</string>
+    <string name="hide_from_recents_title">Hide from recent apps</string>
+    <string name="hide_from_recents_summary">Default: Disabled. Hide the app\'s tasks from the recent apps switcher. This only changes task visibility, not synchronization or Android\'s background restrictions.</string>
+    <string name="show_quick_exit_button_title">Show quick exit button in main view</string>
 </resources>

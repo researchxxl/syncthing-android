@@ -54,7 +54,7 @@
     <string name="yes">Tak</string>
     <string name="no">Nie</string>
     <string name="open_website">Otwórz stronę internetową</string>
-    <string name="toast_write_storage_permission_required">Wymagane zezwolenie na zapisywanie do pamięci zewnętrznej</string>
+    <string name="toast_write_storage_permission_required">Wymagane uprawnienie do zapisu w pamięci zewnętrznej</string>
     <string name="device_rejected">Urządzenie \"%1$s\" chce się połączyć</string>
     <string name="folder_rejected">Urządzenie \"%1$s\" chce udostępnić folder \"%2$s\"</string>
     <!-- StateDialogActivity -->
@@ -349,7 +349,7 @@
     <string name="notifications_other_channel">Inne powiadomienia</string>
     <!-- RestApi -->
     <!-- Title of the notification shown when a restart is needed -->
-    <string name="restart_title">Wymagane ponowne uruchomienie</string>
+    <string name="restart_title">Potrzebne ponowne uruchomienie</string>
     <!-- Text for positive button in restart dialog -->
     <!-- Text for the dismiss button of the restart Activity -->
     <!-- Text of the notification shown when a restart is needed -->
@@ -603,13 +603,13 @@
     <string name="reason_on_whitelisted_wifi">Syncthing może działać w bieżącej sieci Wi-Fi.</string>
     <string name="undo_ignored_devices_folders_done">Pomyślnie cofnięto decyzje.</string>
     <string name="current_path">Bieżąca ścieżka: %1$s</string>
-    <string name="notification_permission_title">Zezwolenie na powiadomienia</string>
+    <string name="notification_permission_title">Uprawnienie do powiadomień</string>
     <string name="preference_app_theme_title">Motyw</string>
     <string name="folder_type_receiveonly_description">Pliki są synchronizowane z pozostałych urządzeń, ale wszelkie zmiany dokonane lokalnie nie będą wysyłanie do innych urządzeń.</string>
     <string name="default_syncthing_camera_folder_label">Aparat Syncthing</string>
     <string name="category_debug">Diagnozowanie błędów</string>
     <string name="reason_not_within_time_frame_0_min">mniej niż minutę</string>
-    <string name="toast_notification_permission_required">Syncthing wymaga zezwolenia na powiadomienia, aby usługa działała i była połączona.</string>
+    <string name="toast_notification_permission_required">Syncthing wymaga uprawnienia do powiadomień, aby usługa działała i była połączona.</string>
     <string name="reason_not_while_auto_sync_data_disabled">Syncthing nie jest uruchomiony, ponieważ w systemie Android jest obecnie wyłączona funkcja „Autosynchronizacja danych”.</string>
     <string name="reason_on_nonmetered_wifi">Syncthing może działać w przypadku nietaryfowych połączeń Wi-Fi. Aktywne połączenie Wi-Fi jest nietaryfowe.</string>
     <string name="run_on_wifi_summary">Działaj, gdy urządzenie jest połączone z siecią Wi-Fi lub Ethernet.</string>
@@ -719,7 +719,7 @@
     <string name="custom_cert_apply">Zastosuj certyfikat</string>
     <string name="custom_cert_reset_title">Zresetuj do automatycznie wygenerowanego certyfikatu</string>
     <string name="custom_cert_reset_summary">Usuń niestandardowy certyfikat i pozwól Syncthing utworzyć nowy, podpisany samodzielnie certyfikat</string>
-    <string name="custom_cert_reset_question">Czy zastąpić obecny certyfikat nowym, świeżo wygenerowanym i podpisanym samodzielnie?</string>
+    <string name="custom_cert_reset_question">Czy zastąpić obecny certyfikat nowym, świeżo wygenerowanym i podpisanym samodzielnie?</string>
     <string name="custom_cert_applying">Stosowanie — ponowne uruchamianie Syncthing…</string>
     <string name="custom_cert_applied">Certyfikat zastosowano.</string>
     <string name="custom_cert_applied_pending">Zapisano. Zmiany zaczną obowiązywać przy następnym uruchomieniu Syncthing.</string>
@@ -734,6 +734,19 @@
     <string name="web_gui_load_failed">Nie udało się załadować interfejsu sieciowego. Proszę zapisać dziennik i zgłosić ten problem.</string>
     <string name="more_options">Więcej opcji</string>
     <string name="show_exact_times">Pokaż dokładne godziny</string>
-    <string name="local_network_permission_title">Uprawnienia do sieci lokalnej</string>
+    <string name="local_network_permission_title">Uprawnienie do sieci lokalnej</string>
     <string name="local_network_permission_desc">W systemie Android 17 i nowszych dostęp do sieci lokalnej wymaga wyraźnego zezwolenia. Jest ono niezbędne do lokalnego wyszukiwania i bezpośrednich transferów w sieci LAN.</string>
+    <string name="custom_cert_apply_failed_title">Nie udało się zastosować certyfikatu</string>
+    <string name="wiki_open_setup_guide">Otwiera przewodnik konfiguracji w witrynie wiki</string>
+    <string name="custom_cert_failed_rejected">Syncthing nie był w stanie wczytać tego certyfikatu oraz klucza, dlatego utworzył nowy, samodzielnie podpisany certyfikat. Poprzedni certyfikat został przywrócony.\n\nNajczęstszą przyczyną jest zaszyfrowany lub niedopasowany klucz prywatny. Syncthing wymaga klucza niezaszyfrowanego, który odpowiada danemu certyfikatowi.</string>
+    <string name="custom_cert_failed_not_online">Syncthing nie powrócił do trybu online z nowym certyfikatem. Przywrócono poprzedni certyfikat.</string>
+    <string name="hide_from_recents_title">Ukryj w ostatnich aplikacjach</string>
+    <string name="hide_from_recents_summary">Domyślnie: wyłączone. Ukrywa zadania aplikacji w przełączniku ostatnich aplikacji. Zmienia to jedynie widoczność zadań, nie wpływając na synchronizację ani ograniczenia systemu Android dotyczące pracy w tle.</string>
+    <plurals name="folder_local_status">
+        <item quantity="one">Lokalnie: %1$d plik • %2$s</item>
+        <item quantity="few">Lokalnie: %1$d pliki • %2$s</item>
+        <item quantity="many">Lokalnie: %1$d plików • %2$s</item>
+        <item quantity="other">Lokalnie: %1$d plików • %2$s</item>
+    </plurals>
+    <string name="show_quick_exit_button_title">Wyświetl przycisk szybkiego wyjścia w widoku głównym</string>
 </resources>

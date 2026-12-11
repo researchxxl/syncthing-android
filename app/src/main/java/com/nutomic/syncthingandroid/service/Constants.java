@@ -26,6 +26,7 @@ public class Constants {
     public static final String PREF_USE_WIFI_SSID_WHITELIST     = "use_wifi_whitelist";
     public static final String PREF_WIFI_SSID_WHITELIST         = "wifi_ssid_whitelist";
     public static final String PREF_POWER_SOURCE                = "power_source";
+    public static final String PREF_MINIMUM_BATTERY_LEVEL       = "minimum_battery_level";
 
     public final class PowerSource {
         public static final String CHARGER_BATTERY              = "ac_and_battery_power";
@@ -46,6 +47,8 @@ public class Constants {
     public static final String PREF_APP_THEME                   = "app_theme";
     public static final String PREF_EXPERT_MODE                 = "expert_mode";
     public static final String PREF_START_INTO_WEB_GUI          = "start_into_web_gui";
+    public static final String PREF_HIDE_FROM_RECENTS           = "hide_from_recents";
+    public static final String PREF_SHOW_QUICK_EXIT_BUTTON      = "show_quick_exit_button";
 
     // Preferences - Behaviour
     public static final String PREF_START_SERVICE_ON_BOOT       = "always_run_in_background";
