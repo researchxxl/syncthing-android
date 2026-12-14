@@ -1,11 +1,56 @@
 package com.nutomic.syncthingandroid.log
 
 import android.util.Log
+import androidx.annotation.StringRes
+import com.nutomic.syncthingandroid.R
 import com.nutomic.syncthingandroid.util.Util
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+
+enum class LogType(@StringRes val titleRes: Int) {
+    ANDROID(R.string.android_log_title),
+    SYNCTHING(R.string.syncthing_log_title),
+}
+
+suspend fun getAndroidLog(): String = withContext(Dispatchers.IO) {
+    var output = Util.runShellCommandGetOutput(
+        "/system/bin/logcat -t $ANDROID_LOG_FILE_MAX_LINES -v time *:i ps:s art:s"
+    )
+
+    output = output.replace("I/SyncthingNativeCode", "")
+    output = output.replace("\\(\\s?[0-9]+\\):".toRegex(), "") // Remove PID.
+
+    val dateRegex = "^[0-9]{2}-[0-9]{2}\\s".toRegex()
+    val millisecondsRegex = "^([0-9]{2}:[0-9]{2}:[0-9]{2})\\.[0-9]{3}\\s".toRegex()
+    val lines = output.split("\n")
+        .filterNot { line -> IGNORED_LINE_PATTERNS.any { it in line } }
+        .dropLastWhile { it.isEmpty() }
+        .map { it.replaceFirst(dateRegex, "").replaceFirst(millisecondsRegex, "$1 ") }
+    lines.joinToString("\n")
+}
+
+suspend fun readLogFile(file: File): String = withContext(Dispatchers.IO) {
+    if (!file.exists()) {
+        Log.e(TAG, "readLogFile: File missing '$file'")
+        return@withContext ""
+    }
+    try {
+        file.readText()
+    } catch (e: IOException) {
+        Log.e(TAG, "readLogFile: Failed to read '$file'", e)
+        ""
+    }
+}
+
+suspend fun writeLogFile(file: File, content: String): Unit = withContext(Dispatchers.IO) {
+    try {
+        file.writeText(content)
+    } catch (e: IOException) {
+        Log.w(TAG, "writeLogFile: Failed to write '$file'", e)
+    }
+}
 
 private const val TAG = "Logs"
 private const val ANDROID_LOG_FILE_MAX_LINES = 2000
@@ -113,41 +158,3 @@ private val IGNORED_LINE_PATTERNS = listOf(
     "/ziparchive",
     "/zygote",
 )
-
-suspend fun getAndroidLog(): String = withContext(Dispatchers.IO) {
-    var output = Util.runShellCommandGetOutput(
-        "/system/bin/logcat -t $ANDROID_LOG_FILE_MAX_LINES -v time *:i ps:s art:s"
-    )
-
-    output = output.replace("I/SyncthingNativeCode", "")
-    output = output.replace("\\(\\s?[0-9]+\\):".toRegex(), "") // Remove PID.
-
-    val dateRegex = "^[0-9]{2}-[0-9]{2}\\s".toRegex()
-    val millisecondsRegex = "^([0-9]{2}:[0-9]{2}:[0-9]{2})\\.[0-9]{3}\\s".toRegex()
-    val lines = output.split("\n")
-        .filterNot { line -> IGNORED_LINE_PATTERNS.any { it in line } }
-        .dropLastWhile { it.isEmpty() }
-        .map { it.replaceFirst(dateRegex, "").replaceFirst(millisecondsRegex, "$1 ") }
-    lines.joinToString("\n")
-}
-
-suspend fun readLogFile(file: File): String = withContext(Dispatchers.IO) {
-    if (!file.exists()) {
-        Log.e(TAG, "readLogFile: File missing '$file'")
-        return@withContext ""
-    }
-    try {
-        file.readText()
-    } catch (e: IOException) {
-        Log.e(TAG, "readLogFile: Failed to read '$file'", e)
-        ""
-    }
-}
-
-suspend fun writeLogFile(file: File, content: String): Unit = withContext(Dispatchers.IO) {
-    try {
-        file.writeText(content)
-    } catch (e: IOException) {
-        Log.w(TAG, "writeLogFile: Failed to write '$file'", e)
-    }
-}

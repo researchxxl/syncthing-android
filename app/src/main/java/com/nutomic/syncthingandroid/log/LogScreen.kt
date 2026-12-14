@@ -1,6 +1,5 @@
 package com.nutomic.syncthingandroid.log
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,11 +59,6 @@ import androidx.compose.ui.unit.dp
 import com.nutomic.syncthingandroid.R
 import kotlinx.coroutines.launch
 
-enum class LogType(@StringRes val titleRes: Int) {
-    ANDROID(R.string.android_log_title),
-    SYNCTHING(R.string.syncthing_log_title),
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogScreen(
@@ -73,6 +67,7 @@ fun LogScreen(
     onLogTypeChanged: (LogType) -> Unit,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
+    onShare: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val menuIconAngle by animateFloatAsState(if (menuExpanded) 180f else 0f)
@@ -152,9 +147,7 @@ fun LogScreen(
                             contentDescription = stringResource(R.string.refresh),
                         )
                     }
-                    IconButton(
-                        onClick = {}
-                    ) {
+                    IconButton(onClick = onShare, enabled = logText != null) {
                         Icon(
                             imageVector = Icons.Outlined.Share,
                             contentDescription = stringResource(R.string.share_log_file),
