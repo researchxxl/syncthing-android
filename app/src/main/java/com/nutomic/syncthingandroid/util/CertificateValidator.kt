@@ -19,11 +19,8 @@ import javax.net.ssl.X509TrustManager
  * Validates a user-supplied HTTPS certificate (+ private key) that is about to replace the local
  * Syncthing Web GUI certificate.
  *
- * The decisive check is [Check.TRUST]: it mirrors [com.nutomic.syncthingandroid.http.SyncthingTrustManager]
- * exactly (self-signed pin OR a chain that validates against the Android OS trust store via
- * [Util.getOsTrustManager]). If that passes, the app will be able to talk to Syncthing once the cert
- * is installed. The private-key match is best-effort: Syncthing's own `tls.LoadX509KeyPair` at the
- * post-replace restart is the authoritative arbiter, with automatic rollback on failure.
+ * The app authenticates Syncthing by pinning the exact leaf certificate written to https-cert.pem.
+ * The trust check below is informational for other apps that use the Android trust store.
  */
 object CertificateValidator {
 
@@ -59,9 +56,8 @@ object CertificateValidator {
      * Validates the two picked files. The arguments are passed in the order the user assigned them
      * (certificate slot, key slot) but are auto-corrected if swapped, based on their PEM block type.
      *
-     * @param osTrustManager the trust store to validate CA-signed chains against; defaults to the
-     * Android OS trust store. Injectable so [Check.TRUST] can be exercised in unit tests, which have
-     * no "AndroidCAStore".
+     * @param osTrustManager the Android trust store used to report whether other apps can trust a
+     * CA-signed certificate. Injectable because JVM tests have no "AndroidCAStore".
      */
     fun validate(
         certSlot: ByteArray,
@@ -102,11 +98,9 @@ object CertificateValidator {
             keyCheck(keyBytes, leaf),
         )
 
-        val trust = checks.first { it.check == Check.TRUST }
         val validity = checks.first { it.check == Check.VALIDITY }
         val key = checks.first { it.check == Check.KEY }
-        val canApply = trust.status == Status.PASS &&
-                validity.status == Status.PASS &&
+        val canApply = validity.status == Status.PASS &&
                 key.status != Status.FAIL
 
         return ValidationResult(null, checks, canApply, certBytes, keyBytes, certInfo(leaf))
@@ -167,22 +161,24 @@ object CertificateValidator {
         leaf: X509Certificate,
         osTrustManager: X509TrustManager?,
     ): CheckResult {
-        // Self-signed pin path — mirrors SyncthingTrustManager.verifyAgainstPinnedCert.
         if (isSelfSigned(leaf)) {
-            return CheckResult(Check.TRUST, Status.PASS, "Self-signed — the app will pin this certificate.")
+            return CheckResult(Check.TRUST, Status.PASS, "The app pins this exact certificate.")
         }
         val tm = osTrustManager
-            ?: return CheckResult(Check.TRUST, Status.FAIL, "The Android trust store is unavailable.")
+            ?: return CheckResult(
+                Check.TRUST, Status.WARN,
+                "The Android trust store is unavailable. The app still pins this exact certificate."
+            )
         return try {
             tm.checkServerTrusted(chain.toTypedArray(), TLS_AUTH_TYPE_UNKNOWN)
             CheckResult(
                 Check.TRUST, Status.PASS,
-                "Trusted by Android (chain validated; the hostname is intentionally not checked for the local connection)."
+                "Trusted by Android. The app still authenticates this exact certificate."
             )
         } catch (e: Exception) {
             CheckResult(
-                Check.TRUST, Status.FAIL,
-                "Not trusted by Android — install your root CA on the device and include the full chain."
+                Check.TRUST, Status.WARN,
+                "Not trusted by Android. The app still pins this exact certificate; install its root CA only for browser access."
             )
         }
     }

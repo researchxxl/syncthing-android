@@ -102,14 +102,11 @@ public abstract class ApiRequest {
      *       "listen on all interfaces" setting). {@code 0.0.0.0} always includes loopback, so the
      *       local instance is reachable on {@code 127.0.0.1} in every app-managed config.</li>
      *   <li>It keeps the API key and configuration off any routable interface.</li>
-     *   <li>It is the precondition that makes the two TLS relaxations safe: disabling hostname
-     *       verification ({@link NetworkStack#createConnection}) and falling back to the OS trust
-     *       store / user-installed CAs ({@link SyncthingTrustManager}). On loopback there is no
-     *       network position for a MITM to occupy, so neither relaxation can be abused.</li>
+     *   <li>The server is authenticated by the exact certificate pin, so the certificate does not
+     *       need to match the loopback hostname.</li>
      * </ul>
      * Do not "simplify" this by connecting to the configured address directly: {@code 0.0.0.0} is
-     * not a valid destination (and modern WebView blocks it), and targeting a routable address
-     * would break the trust model above.
+     * not a valid destination (and modern WebView blocks it).
      */
     private static URL forceLoopbackHost(URL url) {
         try {
@@ -223,9 +220,8 @@ public abstract class ApiRequest {
         getVolleyQueue().add(imageRequest);
     }
 
-    /**
-     * Extends {@link HurlStack}, uses {@link #getSslSocketFactory()} and disables hostname
-     * verification.
+    /** Extends {@link HurlStack}, uses {@link #getSslSocketFactory()} and disables hostname
+     * verification because the server is authenticated by its exact certificate pin.
      */
     private class NetworkStack extends HurlStack {
 
@@ -236,12 +232,8 @@ public abstract class ApiRequest {
         protected HttpURLConnection createConnection(URL url) throws IOException {
             if (mUrl.toString().startsWith("https://")) {
                 HttpsURLConnection connection = (HttpsURLConnection) super.createConnection(url);
-                // Safe to skip hostname verification: the connection is pinned to the loopback
-                // interface (see forceLoopbackHost), so there is no network MITM surface and the
-                // certificate's SAN/CN need not match 127.0.0.1 (a user-supplied CA cert is
-                // typically issued for a real hostname, not the loopback address). Trust is still
-                // enforced by SyncthingTrustManager: the self-signed pin first, then the OS trust
-                // store.
+                // The exact certificate pin authenticates the server; its hostname need not match
+                // the loopback address.
                 connection.setHostnameVerifier((hostname, session) -> true);
                 return connection;
             }

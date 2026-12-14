@@ -1139,7 +1139,7 @@
     <!-- Custom HTTPS certificate -->
     <string name="webui_custom_cert_title">Custom HTTPS certificate</string>
     <string name="webui_custom_cert_summary">Use your own certificate for the local Web UI</string>
-    <string name="custom_cert_explanation">Replace Syncthing\'s built-in self-signed certificate with your own. Pick the certificate (PEM, including the full chain) and its private key, check the validation results, then apply. Syncthing will restart to load the new certificate; if it fails to come back online, the previous certificate is restored automatically.\n\nFor a certificate signed by your own CA, install that CA\'s root certificate on this device first (Settings → Security → Install a CA certificate).</string>
+    <string name="custom_cert_explanation">Replace Syncthing\'s built-in self-signed certificate with your own. Pick the certificate (PEM, including the full chain) and its private key, check the validation results, then apply. Syncthing will restart to load the new certificate; if it fails to come back online, the previous certificate is restored automatically.\n\nThe app pins the exact certificate, so Android CA trust is not required. Browsers may still require the issuing CA to be installed.</string>
     <string name="custom_cert_current_title">Current certificate</string>
     <string name="custom_cert_current_none">No certificate found.</string>
     <string name="custom_cert_subject">Subject: %1$s</string>

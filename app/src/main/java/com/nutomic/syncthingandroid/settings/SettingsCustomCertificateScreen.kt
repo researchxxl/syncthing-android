@@ -180,8 +180,8 @@ fun SettingsCustomCertificateScreen() {
             item { ApplyFailureCard(applyFailureMessage(failure)) }
         }
 
-        // Offered whenever the user is stuck — a rejected file or a failed apply. Both are cases where
-        // the wiki page (root CA installation, full chain, matching key) is the actual answer.
+        // Offered whenever the user is stuck — a rejected file or a failed apply. The wiki page
+        // explains the certificate chain and matching-key requirements.
         val blockedByChecks = validation?.let { result ->
             result.parseError != null ||
                     result.checks.any { it.status == CertificateValidator.Status.FAIL }

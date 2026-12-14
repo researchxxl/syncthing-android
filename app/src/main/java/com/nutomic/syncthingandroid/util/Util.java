@@ -529,9 +529,8 @@ public class Util {
      * including user-installed CAs. Unlike a {@code TrustManagerFactory.init((KeyStore) null)},
      * the "AndroidCAStore" keystore exposes user-added certificates on API 24+.
      *
-     * Used as a fallback so the app can talk to a local Syncthing instance whose HTTPS certificate
-     * was replaced with one signed by a CA the user trusts at the OS level (see
-     * https://github.com/researchxxl/syncthing-android/issues/222).
+     * Used only to report whether a custom certificate is trusted by Android. The app authenticates
+     * its local Syncthing connection by pinning the exact certificate instead.
      *
      * @return the OS-backed trust manager, or {@code null} if it could not be built.
      */

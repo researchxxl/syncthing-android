@@ -760,7 +760,7 @@
     <string name="no_app_to_open_link">No hay ninguna aplicación disponible para abrir este enlace.</string>
     <string name="webui_custom_cert_title">Certificado HTTPS personalizado</string>
     <string name="webui_custom_cert_summary">Usa tu propio certificado para la interfaz web local</string>
-    <string name="custom_cert_explanation">Reemplaza el certificado autofirmado integrado de Syncthing por uno propio. Selecciona el certificado (PEM, incluida la cadena completa) y su clave privada, revisa los resultados de validación y luego aplícalo. Syncthing se reiniciará para cargar el nuevo certificado; si no consigue volver a estar en línea, el certificado anterior se restaurará automáticamente.\n\nPara un certificado firmado por tu propia CA, instala primero el certificado raíz de esa CA en este dispositivo (Ajustes → Seguridad → Instalar un certificado de CA).</string>
+    <string name="custom_cert_explanation">Reemplaza el certificado autofirmado integrado de Syncthing por uno propio. Selecciona el certificado (PEM, incluida la cadena completa) y su clave privada, revisa los resultados de validación y luego aplícalo. Syncthing se reiniciará para cargar el nuevo certificado; si no consigue volver a estar en línea, el certificado anterior se restaurará automáticamente.\n\nLa aplicación fija el certificado exacto, por lo que no es necesario que Android confíe en su CA. Es posible que los navegadores sí requieran instalar la CA emisora.</string>
     <string name="custom_cert_current_title">Certificado actual</string>
     <string name="custom_cert_current_none">No se encontró ningún certificado.</string>
     <string name="custom_cert_subject">Asunto: %1$s</string>
