@@ -705,7 +705,7 @@
     <string name="no_app_to_open_link">Brak dostępnej aplikacji umożliwiającej otwarcie tego odnośnika.</string>
     <string name="webui_custom_cert_title">Niestandardowy certyfikat HTTPS</string>
     <string name="webui_custom_cert_summary">Użyj własnego certyfikatu dla lokalnego interfejsu sieciowego</string>
-    <string name="custom_cert_explanation">Zastąp wbudowany certyfikat samodzielnie podpisany przez Syncthing własnym. Wybierz certyfikat (PEM, w tym cały łańcuch) i jego klucz prywatny, sprawdź wyniki walidacji, a następnie zastosuj. Syncthing uruchomi się ponownie, aby załadować nowy certyfikat; jeśli nie uda się go ponownie uruchomić, poprzedni certyfikat zostanie automatycznie przywrócony.\n\nAplikacja przypina dokładny certyfikat, więc zaufanie Androida do CA nie jest wymagane. Przeglądarki mogą jednak wymagać zainstalowania CA wystawcy.</string>
+    <string name="custom_cert_explanation">Zastąp wbudowany certyfikat samodzielnie podpisany przez Syncthing własnym. Wybierz certyfikat (PEM, w tym cały łańcuch) i jego klucz prywatny, sprawdź wyniki walidacji, a następnie zastosuj. Syncthing uruchomi się ponownie, aby załadować nowy certyfikat; jeśli nie uda się go ponownie uruchomić, poprzedni certyfikat zostanie automatycznie przywrócony.\n\nW przypadku certyfikatu podpisanego przez własny urząd certyfikacji, najpierw zainstaluj certyfikat główny tego urzędu na tym urządzeniu (Ustawienia → Bezpieczeństwo → Zainstaluj certyfikat urzędu certyfikacji).</string>
     <string name="custom_cert_current_title">Bieżący certyfikat</string>
     <string name="custom_cert_current_none">Nie znaleziono certyfikatu.</string>
     <string name="custom_cert_subject">Podmiot: %1$s</string>
@@ -728,7 +728,7 @@
     <string name="custom_cert_file_too_large">Ten plik jest za duży, aby mógł być certyfikatem lub kluczem.</string>
     <string name="custom_cert_read_failed">Nie można odczytać wybranego pliku.</string>
     <string name="cert_check_chain">Łańcuch certyfikatów</string>
-    <string name="cert_check_trust">Zaufanie Androida (dla przeglądarek)</string>
+    <string name="cert_check_trust">Zaufany przez to urządzenie</string>
     <string name="cert_check_validity">Okres ważności</string>
     <string name="cert_check_key">Klucz prywatny</string>
     <string name="web_gui_load_failed">Nie udało się załadować interfejsu sieciowego. Proszę zapisać dziennik i zgłosić ten problem.</string>

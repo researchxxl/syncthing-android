@@ -38,6 +38,9 @@ class SyncthingTrustManager implements X509TrustManager {
             throws CertificateException {
     }
 
+    /**
+     * Accepts only the exact leaf certificate stored in {@link #mHttpsCertPath}.
+     */
     @Override
     public void checkServerTrusted(X509Certificate[] certs,
                                    String authType) throws CertificateException {

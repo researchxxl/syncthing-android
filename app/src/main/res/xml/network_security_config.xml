@@ -5,4 +5,9 @@
            <certificates src="system" />
        </trust-anchors>
     </base-config>
+    <!--
+        User-installed CAs are not added to the app's network trust configuration. The in-app
+        WebView authenticates the local Syncthing GUI by comparing its leaf certificate with
+        https-cert.pem; Android CA trust remains relevant only to other clients such as browsers.
+    -->
 </network-security-config>

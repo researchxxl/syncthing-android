@@ -57,7 +57,11 @@ class WebGuiActivity : SyncthingActivity(), SyncthingService.OnServiceStateChang
 
     private lateinit var config: ConfigXml
 
-    /** Web GUI URL pinned to the loopback interface. */
+    /**
+     * Web GUI URL pinned to the loopback interface. The WebView connects to 127.0.0.1 regardless
+     * of the configured GUI listen address, which may be 0.0.0.0 when remote access is enabled.
+     * The server certificate is authenticated separately by an exact leaf-certificate pin.
+     */
     private lateinit var webGuiUrl: URL
     private var pinnedCertificate: X509Certificate? = null
     private var registeredService: SyncthingService? = null
@@ -302,6 +306,9 @@ class WebGuiActivity : SyncthingActivity(), SyncthingService.OnServiceStateChang
     }
 
     private fun handleSslError(handler: SslErrorHandler, error: SslError) {
+        // WebView reports certificate errors for the locally pinned HTTPS connection here. A
+        // hostname mismatch is acceptable only when the presented leaf exactly matches the pin;
+        // untrusted, expired, mismatched, and otherwise invalid certificates are rejected.
         try {
             val certificate = extractCertificate(error.certificate)
             val pinned = pinnedCertificate
@@ -318,7 +325,7 @@ class WebGuiActivity : SyncthingActivity(), SyncthingService.OnServiceStateChang
             Log.w(TAG, e)
             handler.cancel()
         } catch (e: GeneralSecurityException) {
-            // Thrown by X509Certificate.verify() when the cert is not signed by our CA.
+            // Thrown when the presented certificate cannot be encoded for pin comparison.
             Log.w(TAG, e)
             handler.cancel()
         }
