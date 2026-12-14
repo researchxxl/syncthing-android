@@ -55,6 +55,14 @@ object CertificateValidator {
 
     private val NONCE = "syncthing-android-cert-key-match-probe".toByteArray()
 
+    private const val KEY_UNCHECKABLE =
+        "This Android version cannot check this key type against the certificate. Syncthing uses " +
+                "its own crypto and may still accept it; if it does not, the change is rolled back."
+    private const val KEY_DAMAGED = "The private key is damaged or incomplete."
+    private const val KEY_UNNAMED_CURVE =
+        "The private key does not name its curve. Syncthing only accepts named curves such as " +
+                "prime256v1 — re-export the key without explicit curve parameters."
+
     /**
      * Validates the two picked files. The arguments are passed in the order the user assigned them
      * (certificate slot, key slot) but are auto-corrected if swapped, based on their PEM block type.
@@ -115,7 +123,7 @@ object CertificateValidator {
     /** Parses the (currently installed) certificate file for display, or null if unreadable. */
     fun describe(certBytes: ByteArray): CertInfo? = try {
         parseChain(certBytes).firstOrNull()?.let { certInfo(it) }
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         null
     }
 
@@ -133,7 +141,7 @@ object CertificateValidator {
             MessageDigest.getInstance("SHA-256").digest(leaf.encoded)
                 .joinToString("") { byte -> "%02x".format(byte) }
         }
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         null
     }
 
@@ -152,7 +160,7 @@ object CertificateValidator {
         for (i in 0 until chain.size - 1) {
             try {
                 chain[i].verify(chain[i + 1].publicKey)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 return CheckResult(
                     Check.CHAIN, Status.WARN,
                     "Certificates may be out of order or an intermediate is missing."
@@ -179,7 +187,7 @@ object CertificateValidator {
                 Check.TRUST, Status.PASS,
                 "Trusted by Android (chain validated; the hostname is intentionally not checked for the local connection)."
             )
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             CheckResult(
                 Check.TRUST, Status.FAIL,
                 "Not trusted by Android — install your root CA on the device and include the full chain."
@@ -191,9 +199,9 @@ object CertificateValidator {
         for (c in chain) {
             try {
                 c.checkValidity()
-            } catch (e: CertificateExpiredException) {
+            } catch (_: CertificateExpiredException) {
                 return CheckResult(Check.VALIDITY, Status.FAIL, "A certificate in the chain has expired.")
-            } catch (e: CertificateNotYetValidException) {
+            } catch (_: CertificateNotYetValidException) {
                 return CheckResult(Check.VALIDITY, Status.FAIL, "A certificate in the chain is not yet valid.")
             }
         }
@@ -210,10 +218,11 @@ object CertificateValidator {
      * wrote (`lib/api/api.go` `getListener`). So anything Syncthing definitely cannot read has to be
      * a [Status.FAIL] here rather than an optimistic [Status.WARN].
      *
-     * [Status.WARN] is reserved for "Syncthing can read this, but we cannot check it here" — a legacy
-     * PKCS#1/SEC1 block, or a key of an algorithm this device's providers do not implement. Those stay
-     * applyable, and the post-restart fingerprint check in
-     * [com.nutomic.syncthingandroid.service.SyncthingService] is the backstop.
+     * [Status.WARN] is reserved for "Syncthing can read this, but we cannot check it here": a key of
+     * an algorithm this device's providers do not implement. That stays applyable, and the
+     * post-restart fingerprint check in [com.nutomic.syncthingandroid.service.SyncthingService] is
+     * the backstop. A legacy PKCS#1/SEC1 block is *not* one of those cases — it is rewrapped as
+     * PKCS#8 below and checked exactly like one.
      */
     private fun keyCheck(keyBytes: ByteArray, leaf: X509Certificate): CheckResult {
         val text = String(keyBytes, Charsets.US_ASCII)
@@ -227,11 +236,19 @@ object CertificateValidator {
                 "The private key is encrypted. Syncthing cannot read encrypted keys — decrypt it first.",
             )
         }
-        if (text.contains("BEGIN RSA PRIVATE KEY") || text.contains("BEGIN EC PRIVATE KEY")) {
-            return CheckResult(
-                Check.KEY, Status.WARN,
-                "Legacy key format — Syncthing accepts it, but it cannot be checked against the certificate here.",
-            )
+        // Legacy formats. Recognising the marker is not enough: a truncated or corrupt block reaches
+        // Syncthing as an unreadable key, which is the silent-regeneration case this class exists to
+        // prevent. Rewrap as PKCS#8 so it goes through exactly the same decode-and-match path.
+        if (text.contains("BEGIN RSA PRIVATE KEY")) {
+            return legacyKeyCheck(keyBytes, "RSA PRIVATE KEY", leaf) { der ->
+                toPkcs8(RSA_ENCRYPTION_ALGORITHM_ID, der)
+            }
+        }
+        if (text.contains("BEGIN EC PRIVATE KEY")) {
+            return legacyKeyCheck(keyBytes, "EC PRIVATE KEY", leaf) { der ->
+                val curveOid = sec1CurveOid(der) ?: return@legacyKeyCheck null
+                toPkcs8(derElement(TAG_SEQUENCE, EC_PUBLIC_KEY_OID + curveOid), der)
+            }
         }
         if (!text.contains("BEGIN PRIVATE KEY")) {
             return CheckResult(Check.KEY, Status.FAIL, "No private key found in the selected file.")
@@ -239,29 +256,66 @@ object CertificateValidator {
 
         val der = try {
             pemToDer(keyBytes, "PRIVATE KEY")
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // The PEM envelope itself is broken, so Syncthing cannot read it either.
             return CheckResult(Check.KEY, Status.FAIL, "The private key could not be decoded.")
+        }
+        // Without this, a "PRIVATE KEY" block holding valid Base64 of arbitrary bytes makes every
+        // KeyFactory throw and would be reported as a missing provider, i.e. WARN and applyable.
+        if (!isWellFormedDerSequence(der)) {
+            return CheckResult(Check.KEY, Status.FAIL, KEY_DAMAGED)
         }
         val privateKey = loadPkcs8(der)
             // Well-formed PKCS#8 that no installed provider understands — possibly a valid key of an
             // algorithm Syncthing supports and this device does not. Not ours to reject.
-            ?: return CheckResult(
-                Check.KEY, Status.WARN,
-                "The key cannot be checked against the certificate on this device.",
-            )
+            ?: return CheckResult(Check.KEY, Status.WARN, KEY_UNCHECKABLE)
 
-        return when (keyMatchesCert(privateKey, leaf)) {
+        return matchResult(privateKey, leaf)
+    }
+
+    /**
+     * Checks a legacy PKCS#1 / SEC1 key by rewrapping its DER body in a PKCS#8 `PrivateKeyInfo`,
+     * which is a pure re-encoding — the key material is carried verbatim in the `privateKey`
+     * `OCTET STRING`. That buys the same decode-and-match quality as a native PKCS#8 key, so these
+     * no longer have to be waved through as WARN.
+     *
+     * @param toPkcs8 wraps the decoded DER, or returns null when the structure carries too little
+     * information to rewrap — a SEC1 block with no named-curve OID, which Syncthing cannot read
+     * either, so null is a [Status.FAIL] rather than a [Status.WARN].
+     */
+    private fun legacyKeyCheck(
+        keyBytes: ByteArray,
+        kind: String,
+        leaf: X509Certificate,
+        toPkcs8: (ByteArray) -> ByteArray?,
+    ): CheckResult {
+        val der = try {
+            pemToDer(keyBytes, kind)
+        } catch (_: Exception) {
+            return CheckResult(Check.KEY, Status.FAIL, "The private key could not be decoded.")
+        }
+        if (!isWellFormedDerSequence(der)) {
+            return CheckResult(Check.KEY, Status.FAIL, KEY_DAMAGED)
+        }
+        // Only the EC wrapper can fail here, and only when the key carries explicit curve parameters
+        // instead of a named-curve OID. Go rejects exactly that ("x509: invalid ECDSA parameters"),
+        // so it is a certainty rather than something we merely could not check.
+        val pkcs8 = toPkcs8(der)
+            ?: return CheckResult(Check.KEY, Status.FAIL, KEY_UNNAMED_CURVE)
+        val privateKey = loadPkcs8(pkcs8)
+            ?: return CheckResult(Check.KEY, Status.WARN, KEY_UNCHECKABLE)
+
+        return matchResult(privateKey, leaf)
+    }
+
+    private fun matchResult(privateKey: PrivateKey, leaf: X509Certificate): CheckResult =
+        when (keyMatchesCert(privateKey, leaf)) {
             KeyMatch.MATCH ->
                 CheckResult(Check.KEY, Status.PASS, "The private key matches the certificate.")
             KeyMatch.MISMATCH ->
                 CheckResult(Check.KEY, Status.FAIL, "The private key does NOT match the certificate.")
-            KeyMatch.UNKNOWN -> CheckResult(
-                Check.KEY, Status.WARN,
-                "The key cannot be checked against the certificate on this device.",
-            )
+            KeyMatch.UNKNOWN -> CheckResult(Check.KEY, Status.WARN, KEY_UNCHECKABLE)
         }
-    }
 
     // --- helpers -------------------------------------------------------------------------------
 
@@ -280,7 +334,7 @@ object CertificateValidator {
     private fun isSelfSigned(c: X509Certificate): Boolean = try {
         c.verify(c.publicKey)
         c.subjectX500Principal == c.issuerX500Principal
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         false
     }
 
@@ -310,7 +364,7 @@ object CertificateValidator {
         for (algorithm in listOf("RSA", "EC", "Ed25519")) {
             try {
                 return KeyFactory.getInstance(algorithm).generatePrivate(spec)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Wrong algorithm for this key, or unsupported on this device — try the next.
             }
         }
@@ -350,11 +404,11 @@ object CertificateValidator {
             verifier.initVerify(leaf.publicKey)
             verifier.update(NONCE)
             if (verifier.verify(sig)) KeyMatch.MATCH else KeyMatch.MISMATCH
-        } catch (e: SignatureException) {
+        } catch (_: SignatureException) {
             // Some providers reject a signature made by the wrong key by throwing rather than
             // returning false.
             KeyMatch.MISMATCH
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             KeyMatch.UNKNOWN
         }
     }
@@ -365,6 +419,116 @@ object CertificateValidator {
             "EDDSA" -> "ED25519"
             else -> upper
         }
+
+    // --- DER -----------------------------------------------------------------------------------
+    //
+    // Just enough DER to tell a damaged private key from an intact one and to rewrap a legacy block
+    // as PKCS#8. A full ASN.1 library is not worth pulling into the APK for two structures, and
+    // BouncyCastle is not a runtime dependency of this project.
+
+    private const val TAG_INTEGER = 0x02
+    private const val TAG_OCTET_STRING = 0x04
+    private const val TAG_OID = 0x06
+    private const val TAG_SEQUENCE = 0x30
+    /** Context tag [0], the `parameters` field of a SEC1 `ECPrivateKey`. */
+    private const val TAG_CONTEXT_0 = 0xA0
+
+    /** `AlgorithmIdentifier` for rsaEncryption (1.2.840.113549.1.1.1), whose parameters are NULL. */
+    private val RSA_ENCRYPTION_ALGORITHM_ID = byteArrayOf(
+        0x30, 0x0D, 0x06, 0x09, 0x2A, 0x86.toByte(), 0x48, 0x86.toByte(),
+        0xF7.toByte(), 0x0D, 0x01, 0x01, 0x01, 0x05, 0x00,
+    )
+
+    /** `id-ecPublicKey` (1.2.840.10045.2.1); the named-curve OID follows it as the parameters. */
+    private val EC_PUBLIC_KEY_OID = byteArrayOf(
+        0x06, 0x07, 0x2A, 0x86.toByte(), 0x48, 0xCE.toByte(), 0x3D, 0x02, 0x01,
+    )
+
+    /** A tag-length-value header: where its contents start and how far they run. */
+    private class Tlv(val tag: Int, val contentStart: Int, val length: Int) {
+        val end get() = contentStart + length
+    }
+
+    /**
+     * Reads the TLV header at [offset], or null if it is not well-formed DER or its contents run
+     * past [limit]. Rejects what DER itself forbids and these structures never use: high tag
+     * numbers, indefinite lengths, and lengths too large to be a private key.
+     */
+    private fun readTlv(b: ByteArray, offset: Int, limit: Int): Tlv? {
+        if (offset + 2 > limit) return null
+        val tag = b[offset].toInt() and 0xFF
+        if (tag and 0x1F == 0x1F) return null
+        var i = offset + 1
+        val first = b[i].toInt() and 0xFF
+        i++
+        val length: Int
+        if (first and 0x80 == 0) {
+            length = first
+        } else {
+            val byteCount = first and 0x7F
+            if (byteCount == 0 || byteCount > 3 || i + byteCount > limit) return null
+            var value = 0
+            for (k in 0 until byteCount) {
+                value = (value shl 8) or (b[i + k].toInt() and 0xFF)
+            }
+            length = value
+            i += byteCount
+        }
+        if (i + length > limit) return null
+        return Tlv(tag, i, length)
+    }
+
+    /**
+     * Whether [der] is a single SEQUENCE whose declared length ends exactly at the end of the
+     * payload. Both PKCS#8 `PrivateKeyInfo` and the legacy `RSAPrivateKey` / `ECPrivateKey` are
+     * shaped that way, so a truncated, padded or otherwise damaged block fails here — which is the
+     * point, since Syncthing responds to an unreadable key by silently generating its own.
+     */
+    private fun isWellFormedDerSequence(der: ByteArray): Boolean {
+        val tlv = readTlv(der, 0, der.size) ?: return false
+        return tlv.tag == TAG_SEQUENCE && tlv.end == der.size
+    }
+
+    /**
+     * The named-curve OID of a SEC1 `ECPrivateKey`, as a complete DER element ready to be used as
+     * the `parameters` of a PKCS#8 `AlgorithmIdentifier`. Null when the optional `[0] parameters`
+     * field is absent, which leaves the curve implicit and the key unrewrappable.
+     */
+    private fun sec1CurveOid(der: ByteArray): ByteArray? {
+        val seq = readTlv(der, 0, der.size) ?: return null
+        var p = seq.contentStart
+        while (p < seq.end) {
+            val field = readTlv(der, p, seq.end) ?: return null
+            if (field.tag == TAG_CONTEXT_0) {
+                val oid = readTlv(der, field.contentStart, field.end) ?: return null
+                return if (oid.tag == TAG_OID) der.copyOfRange(field.contentStart, oid.end) else null
+            }
+            p = field.end
+        }
+        return null
+    }
+
+    private fun derLength(n: Int): ByteArray = when {
+        n < 0x80 -> byteArrayOf(n.toByte())
+        n < 0x100 -> byteArrayOf(0x81.toByte(), n.toByte())
+        n < 0x10000 -> byteArrayOf(0x82.toByte(), (n shr 8).toByte(), n.toByte())
+        else -> byteArrayOf(0x83.toByte(), (n shr 16).toByte(), (n shr 8).toByte(), n.toByte())
+    }
+
+    private fun derElement(tag: Int, content: ByteArray): ByteArray =
+        byteArrayOf(tag.toByte()) + derLength(content.size) + content
+
+    /**
+     * `PrivateKeyInfo ::= SEQUENCE { version INTEGER (0), privateKeyAlgorithm AlgorithmIdentifier,
+     * privateKey OCTET STRING }` — the legacy DER goes into the OCTET STRING unchanged.
+     */
+    private fun toPkcs8(algorithmId: ByteArray, privateKeyDer: ByteArray): ByteArray =
+        derElement(
+            TAG_SEQUENCE,
+            derElement(TAG_INTEGER, byteArrayOf(0)) +
+                    algorithmId +
+                    derElement(TAG_OCTET_STRING, privateKeyDer),
+        )
 
     /**
      * Uses Guava rather than `android.util.Base64` deliberately: it keeps this class free of Android
@@ -377,7 +541,7 @@ object CertificateValidator {
         val end = "-----END $kind-----"
         val b = text.indexOf(begin)
         val e = text.indexOf(end)
-        require(b >= 0 && e > b) { "PEM block not found" }
+        require(b in 0..<e) { "PEM block not found" }
         val body = text.substring(b + begin.length, e).replace("\\s".toRegex(), "")
         return BaseEncoding.base64().decode(body)
     }
