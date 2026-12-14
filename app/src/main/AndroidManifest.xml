@@ -149,7 +149,7 @@
             android:exported="true"
             android:parentActivityName=".settings.SettingsActivity">
             <intent-filter>
-                <action android:name=".activities.LogActivity" />
+                <action android:name=".log.LogActivity" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <meta-data
