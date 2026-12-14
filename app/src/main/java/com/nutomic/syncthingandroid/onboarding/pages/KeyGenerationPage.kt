@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nutomic.syncthingandroid.R
-import com.nutomic.syncthingandroid.activities.LogActivity
+import com.nutomic.syncthingandroid.log.LogActivity
 import com.nutomic.syncthingandroid.onboarding.OnboardingIcon
 import com.nutomic.syncthingandroid.onboarding.OnboardingScaffold
 import com.nutomic.syncthingandroid.onboarding.OnboardingUiState

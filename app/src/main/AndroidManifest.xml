@@ -145,7 +145,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".activities.LogActivity"
+            android:name=".log.LogActivity"
             android:exported="true"
             android:parentActivityName=".settings.SettingsActivity">
             <intent-filter>
