@@ -1,7 +1,7 @@
 ### Use your own HTTPS certificate for the Web GUI
 
 By default, Syncthing creates its own **self-signed** certificate for the local Web GUI / API, and
-the app pins that exact certificate. If you'd rather use a certificate signed by your own
+the app trusts exactly that certificate. If you'd rather use a certificate signed by your own
 Certificate Authority (CA) — for example one issued by a private CA such as
 [Smallstep](https://smallstep.com/), an internal company CA, or a public CA — you can replace the
 built-in certificate and the app will still be able to talk to Syncthing.
@@ -22,12 +22,15 @@ You will need:
    ```
    openssl pkcs8 -topk8 -nocrypt -in encrypted-key.pem -out https-key.pem
    ```
-2. **The full certificate chain** in the certificate file. The file should contain your server
+2. **The full certificate chain** in the certificate file. The file must contain your server
    (leaf) certificate **followed by any intermediate certificate(s)**, in order. If you only put
-   the leaf certificate in the file, browsers may not be able to link it back to your root CA. The
-   app pins the leaf certificate directly, so it does not require the full chain or a trusted CA.
-3. **A trusted root CA is optional for the app.** Install it on the phone only if you also want
-   Android browsers to trust the Web GUI certificate.
+   the leaf certificate in the file, the app (and browsers) can't link it back to your root CA and
+   the connection will be rejected.
+3. **Your root CA installed and trusted on the phone.** Install the root CA under
+   *Android Settings → Security → Encryption & credentials → Install a certificate → CA certificate*
+   (the exact path varies by device). After installing, it appears under your phone's
+   **user-trusted** certificates. The app trusts both the built-in system CAs and the CAs **you**
+   install here.
 
 > The hostname in the certificate does **not** matter. The app always connects to your local
 > Syncthing on the loopback address (`127.0.0.1`), and it does not require the certificate to be
@@ -42,17 +45,18 @@ You will need:
 The app has a built-in screen that validates your certificate before applying it and restarts
 Syncthing for you, rolling back automatically if anything goes wrong.
 
-1. In the app, go to **Settings → Syncthing Options → Web GUI → Custom HTTPS certificate**.
-2. Tap **Select certificate (.pem)** and choose your certificate file (leaf + full chain), then
+1. Install your **root CA** on the phone if you haven't already (see *Before you start*, step 3).
+2. In the app, go to **Settings → Syncthing Options → Web GUI → Custom HTTPS certificate**.
+3. Tap **Select certificate (.pem)** and choose your certificate file (leaf + full chain), then
    **Select private key (.pem)** and choose the matching key. (If you pick them in the wrong order,
    the app sorts it out automatically.)
-3. Review the validation checklist:
+4. Review the validation checklist:
    - **Certificate chain** — is the full chain present?
-   - **Trusted by this device** — will Android browsers trust it? This is informational; the app
-     pins the exact certificate and does not require CA trust.
+   - **Trusted by this device** — will the app accept it? (self-signed, or chains to a CA your
+     device trusts)
    - **Validity period** — not expired / not yet valid.
    - **Private key** — does the key match the certificate?
-4. Tap **Apply certificate**. Syncthing restarts with the new certificate, and the app then confirms
+5. Tap **Apply certificate**. Syncthing restarts with the new certificate, and the app then confirms
    that the certificate actually in use is the one you supplied. If Syncthing didn't come back
    online, or it rejected the certificate and generated its own instead, the previous certificate is
    restored automatically and the reason stays on screen with a link to this page.
@@ -80,8 +84,9 @@ Use this if you prefer editing files directly.
    Leave everything else (`config.xml`, `cert.pem`, `key.pem`, the database, etc.) unchanged.
 3. Put the updated files back into `config.zip` (keep the same file names and the same archive
    layout), and copy it back to the export location.
-4. In the app, go to **Settings → Import and Export** and **import** the configuration.
-5. Start/restart Syncthing. The app should now connect normally, and the local Web GUI should open
+4. Install your **root CA** on the phone if you haven't already (see *Before you start*, step 3).
+5. In the app, go to **Settings → Import and Export** and **import** the configuration.
+6. Start/restart Syncthing. The app should now connect normally, and the local Web GUI should open
    using your certificate.
 
 ---
@@ -92,10 +97,11 @@ If Syncthing is clearly running and syncing, you can open the Web GUI in a norma
 **app itself** never finishes loading (it shows your folders/devices but stays stuck, or the API
 seems unreachable), check the following — almost always it's one of these:
 
-- **Android browsers do not trust the certificate.** Install the issuing root CA on the phone if
-  you want to open the Web GUI in a browser. This does not affect the app's exact certificate pin.
-- **The app is using a different certificate than the one in `https-cert.pem`.** The app requires
-  the presented leaf certificate to exactly match the first certificate in that file.
+- **The root CA isn't installed (or got removed) on the phone.** Re-check
+  *Settings → Security → … → Trusted credentials → User*. Without it, the app cannot verify your
+  certificate.
+- **The certificate file is missing the chain.** `https-cert.pem` must contain the intermediate
+  certificate(s) after the leaf, not just the leaf on its own.
 - **The wrong key was used.** `https-key.pem` must be the private key that matches the leaf
   certificate in `https-cert.pem`.
 - **The key is encrypted.** Syncthing cannot read a password-protected key. Note what it does in that
@@ -105,8 +111,11 @@ seems unreachable), check the following — almost always it's one of these:
 - **The archive layout changed.** When repacking `config.zip`, keep the original file names and
   structure so the import recognizes the files.
 
-Method A (the in-app screen) checks the certificate validity and key match before applying, so it's
-the easier path if you're unsure.
+A log line containing `BAD_SIGNATURE` during startup is the classic symptom of a missing/untrusted
+root CA or an incomplete chain.
+
+Method A (the in-app screen) catches the first three of these before applying and won't let you
+apply a certificate the app wouldn't be able to trust, so it's the easier path if you're unsure.
 
 ---
 
@@ -115,9 +124,11 @@ the easier path if you're unsure.
 - The app only ever talks to the Syncthing instance **on the same phone**, over the loopback
   interface (`127.0.0.1`). Your API key and configuration never leave the device for these calls,
   even if you enable "Remote access".
-- The app pins the exact leaf certificate in `https-cert.pem` for both REST API and Web GUI
-  connections. It does not fall back to certificates trusted by Android.
-- Android CA trust only affects other apps, such as browsers, and does not change how Syncthing
-  verifies the other devices you sync with (that uses Syncthing's own device-ID-based security).
+- The app first checks for Syncthing's built-in self-signed certificate. Only if that doesn't match
+  does it fall back to the certificates trusted by Android — including the CA **you** installed.
+  This keeps the default setup unchanged for everyone who doesn't use a custom certificate.
+- Trusting your installed CA for the app is scoped to the **local** connection only; it does not
+  change how Syncthing verifies the other devices you sync with (that uses Syncthing's own
+  device-ID-based security and is unaffected).
 - Reverting is easy: use **Reset to auto-generated certificate** (Method A), import an unmodified
   `config.zip`, and the app goes back to the default self-signed certificate.
