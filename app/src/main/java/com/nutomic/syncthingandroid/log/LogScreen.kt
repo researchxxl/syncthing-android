@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -86,6 +88,7 @@ fun LogScreen(
                     Box {
                         Row(
                             modifier = Modifier
+                                .offset(x = (-12).dp)
                                 .clip(MaterialTheme.shapes.small)
                                 .clickable(
                                     role = Role.DropdownList,
@@ -104,20 +107,17 @@ fun LogScreen(
                         DropdownMenu(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false },
-                            modifier = Modifier.width(150.dp),
+                            modifier = Modifier.widthIn(min = 150.dp),
                         ) {
                             LogType.entries.forEach {
                                 DropdownMenuItem(
-                                    text = {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(stringResource(it.titleRes))
-                                            Spacer(Modifier.width(8.dp))
-                                            if (logType == it) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Check,
-                                                    contentDescription = null,
-                                                )
-                                            }
+                                    text = { Text(stringResource(it.titleRes)) },
+                                    trailingIcon = {
+                                        if (logType == it) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Check,
+                                                contentDescription = null,
+                                            )
                                         }
                                     },
                                     onClick = {
@@ -178,7 +178,7 @@ fun LogScreen(
                     val scope = rememberCoroutineScope()
                     var logFocused by remember { mutableStateOf(false) }
                     val scrollState = rememberScrollState()
-                    val scrollStep = with (LocalDensity.current) { 96.dp.toPx() }
+                    val scrollStep = with(LocalDensity.current) { 96.dp.toPx() }
 
                     LaunchedEffect(logText) {
                         scrollState.scrollTo(scrollState.maxValue)
@@ -189,7 +189,7 @@ fun LogScreen(
                             .onFocusChanged { logFocused = it.isFocused }
                             .border(2.dp, if (logFocused) MaterialTheme.colorScheme.primary else Color.Transparent)
                             .onKeyEvent { event ->
-                                if (KeyEventType.KeyDown != event.type) return@onKeyEvent false
+                                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                                 when (event.key) {
                                     Key.DirectionUp -> {
                                         if (scrollState.value == 0) false

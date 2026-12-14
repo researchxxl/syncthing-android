@@ -32,7 +32,6 @@ class LogActivity : ThemedAppCompatActivity() {
      */
     private var refreshJob: Job? = null
 
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // TODO: move to ThemedAppCompatActivity when every activity is compose
