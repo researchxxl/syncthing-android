@@ -707,8 +707,8 @@
     <string name="clear_stversions_summary">当 Syncthing 替换或删除文件时，文件将移动到 .stversions 目录。您可能会在那里找到并恢复意外删除的文件，但文件的过时版本会占用您设备上的存储空间。</string>
     <string name="folder_run_script_caption">运行脚本</string>
     <string name="folder_run_script_description">文件夹更改同步状态后运行脚本的专家选项。仅执行位于“.stfolder/*.sh”的脚本，出于安全考虑，不支持其他位置的脚本。\n脚本调用示例：“.stfolder/rename-files.sh sync_complete”</string>
-    <string name="pizza_url_title">» 猫咪爱披萨 « 😺🍕</string>
-    <string name="pizza_url_summary">只需轻轻一点，您就能为猫咪们留下一片温暖的爱心 — 撒满正能量，让猫咪们开心呼噜个不停。</string>
+    <string name="pizza_url_title">» 科学家爱披萨 « 🧑‍🔬🍕</string>
+    <string name="pizza_url_summary">只需轻轻一点，您就能留下一片温暖的爱心 — 撒满正能量，让各种化学物质欢快地翻腾涌动。</string>
     <plurals name="conflicts">
         <item quantity="other">%1$d 个冲突</item>
     </plurals>
@@ -785,4 +785,11 @@
         <item quantity="other">本地：%1$d 个文件 • %2$s</item>
     </plurals>
     <string name="show_quick_exit_button_title">在主视图中显示快速退出按钮</string>
+    <string name="maximum_versioning_size">最大总大小（MiB）</string>
+    <string name="maximum_versioning_size_mib">0 表示无限制</string>
+    <string name="maximum_versioning_size_description">版本化文件的最大总大小。清理过程中会移除最旧的文件，以保持在此限制之内。</string>
+    <string name="minimum_battery_level_title">最低电池电量</string>
+    <string name="minimum_battery_level_off">已关闭（0%）</string>
+    <string name="minimum_battery_level_summary">%1$s · 电池供电时生效。</string>
+    <string name="reason_below_minimum_battery_level">电池电量低于配置的最低值 %1$d%%.</string>
 </resources>

@@ -665,8 +665,8 @@
     <string name="clear_stversions_question">Spowoduje to usunięcie wszystkich poprzednich wersji plików obsługiwanych przez Syncthing. Kontynuować?</string>
     <string name="folder_run_script_caption">Uruchom skrypt</string>
     <string name="folder_run_script_description">Opcja ekspercka umożliwiająca uruchamianie skryptów po zmianie stanu synchronizacji folderu. Skrypty w \'.stfolder/*.sh\' zostaną wykonane, inne lokalizacje nie są obsługiwane ze względów bezpieczeństwa.\nPrzykładowe wywołanie skryptu: \'.stfolder/rename-files.sh sync_complete\'</string>
-    <string name="pizza_url_summary">Jednym stuknięciem możesz zostawić po sobie ciepły gest życzliwości, zwieńczony dodatkowymi dobrymi wibracjami, które sprawią, że koty będą radośnie mruczeć.</string>
-    <string name="pizza_url_title">» Koty kochają pizzę « 😺🍕</string>
+    <string name="pizza_url_summary">Jednym stuknięciem możesz zostawić po sobie ciepły gest życzliwości, zwieńczony dodatkowymi dobrymi wibracjami, aby substancje chemiczne mogły się radośnie mieszać.</string>
+    <string name="pizza_url_title">» Naukowcy kochają pizzę « 🧑‍🔬🍕</string>
     <plurals name="conflicts">
         <item quantity="one">%1$d konflikt</item>
         <item quantity="few">%1$d konflikty</item>
@@ -749,4 +749,11 @@
         <item quantity="other">Lokalnie: %1$d plików • %2$s</item>
     </plurals>
     <string name="show_quick_exit_button_title">Wyświetl przycisk szybkiego wyjścia w widoku głównym</string>
+    <string name="maximum_versioning_size">Maksymalny łączny rozmiar (MiB)</string>
+    <string name="maximum_versioning_size_mib">0 oznacza brak ograniczeń</string>
+    <string name="maximum_versioning_size_description">Maksymalny łączny rozmiar plików objętych wersjonowaniem. Podczas czyszczenia najstarsze pliki są usuwane, aby nie przekroczyć tego ograniczenia.</string>
+    <string name="minimum_battery_level_off">Wyłącz (0%)</string>
+    <string name="minimum_battery_level_summary">%1$s · Obowiązuje podczas pracy na zasilaniu bateryjnym.</string>
+    <string name="minimum_battery_level_title">Minimalny poziom naładowania baterii</string>
+    <string name="reason_below_minimum_battery_level">Poziom naładowania baterii jest niższy od ustawionego minimum %1$d%%.</string>
 </resources>
