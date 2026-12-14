@@ -736,10 +736,6 @@
     <string name="show_exact_times">Pokaż dokładne godziny</string>
     <string name="local_network_permission_title">Uprawnienie do sieci lokalnej</string>
     <string name="local_network_permission_desc">W systemie Android 17 i nowszych dostęp do sieci lokalnej wymaga wyraźnego zezwolenia. Jest ono niezbędne do lokalnego wyszukiwania i bezpośrednich transferów w sieci LAN.</string>
-    <string name="custom_cert_apply_failed_title">Nie udało się zastosować certyfikatu</string>
-    <string name="wiki_open_setup_guide">Otwiera przewodnik konfiguracji w witrynie wiki</string>
-    <string name="custom_cert_failed_rejected">Syncthing nie był w stanie wczytać tego certyfikatu oraz klucza, dlatego utworzył nowy, samodzielnie podpisany certyfikat. Poprzedni certyfikat został przywrócony.\n\nNajczęstszą przyczyną jest zaszyfrowany lub niedopasowany klucz prywatny. Syncthing wymaga klucza niezaszyfrowanego, który odpowiada danemu certyfikatowi.</string>
-    <string name="custom_cert_failed_not_online">Syncthing nie powrócił do trybu online z nowym certyfikatem. Przywrócono poprzedni certyfikat.</string>
     <string name="hide_from_recents_title">Ukryj w ostatnich aplikacjach</string>
     <string name="hide_from_recents_summary">Domyślnie: wyłączone. Ukrywa zadania aplikacji w przełączniku ostatnich aplikacji. Zmienia to jedynie widoczność zadań, nie wpływając na synchronizację ani ograniczenia systemu Android dotyczące pracy w tle.</string>
     <plurals name="folder_local_status">
