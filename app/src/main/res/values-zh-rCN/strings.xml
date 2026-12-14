@@ -767,7 +767,7 @@
     <string name="custom_cert_file_too_large">该文件太大，无法作为证书或密钥。</string>
     <string name="custom_cert_read_failed">无法读取所选文件。</string>
     <string name="cert_check_chain">证书链</string>
-    <string name="cert_check_trust">受此设备信任</string>
+    <string name="cert_check_trust">Android 信任状态（浏览器）</string>
     <string name="cert_check_validity">有效期</string>
     <string name="cert_check_key">私钥</string>
     <string name="web_gui_load_failed">无法加载 Web GUI。请捕获日志并报告此问题。</string>

@@ -783,7 +783,7 @@
     <string name="custom_cert_file_too_large">Ese archivo es demasiado grande para ser un certificado o una clave.</string>
     <string name="custom_cert_read_failed">No se pudo leer el archivo seleccionado.</string>
     <string name="cert_check_chain">Cadena de certificados</string>
-    <string name="cert_check_trust">De confianza para este dispositivo</string>
+    <string name="cert_check_trust">Confianza de Android (para navegadores)</string>
     <string name="cert_check_validity">Periodo de validez</string>
     <string name="cert_check_key">Clave privada</string>
     <string name="local_network_permission_title">Permiso de red local</string>

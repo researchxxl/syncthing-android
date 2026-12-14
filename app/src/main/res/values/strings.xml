@@ -1165,7 +1165,7 @@
     <string name="custom_cert_file_too_large">That file is too large to be a certificate or key.</string>
     <string name="custom_cert_read_failed">Could not read the selected file.</string>
     <string name="cert_check_chain">Certificate chain</string>
-    <string name="cert_check_trust">Trusted by this device</string>
+    <string name="cert_check_trust">Android trust (for browsers)</string>
     <string name="cert_check_validity">Validity period</string>
     <string name="cert_check_key">Private key</string>
     <string name="hide_from_recents_title">Hide from recent apps</string>

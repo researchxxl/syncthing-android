@@ -93,7 +93,7 @@ object CertificateValidator {
         val leaf = chain.first()
         val checks = listOf(
             chainCheck(chain),
-            trustCheck(chain, leaf, osTrustManager),
+            trustCheck(chain, osTrustManager),
             validityCheck(chain),
             keyCheck(keyBytes, leaf),
         )
@@ -158,12 +158,8 @@ object CertificateValidator {
 
     private fun trustCheck(
         chain: List<X509Certificate>,
-        leaf: X509Certificate,
         osTrustManager: X509TrustManager?,
     ): CheckResult {
-        if (isSelfSigned(leaf)) {
-            return CheckResult(Check.TRUST, Status.PASS, "The app pins this exact certificate.")
-        }
         val tm = osTrustManager
             ?: return CheckResult(
                 Check.TRUST, Status.WARN,
@@ -173,12 +169,12 @@ object CertificateValidator {
             tm.checkServerTrusted(chain.toTypedArray(), TLS_AUTH_TYPE_UNKNOWN)
             CheckResult(
                 Check.TRUST, Status.PASS,
-                "Trusted by Android. The app still authenticates this exact certificate."
+                "Trusted by Android. The app authenticates its exact certificate pin."
             )
         } catch (e: Exception) {
             CheckResult(
                 Check.TRUST, Status.WARN,
-                "Not trusted by Android. The app still pins this exact certificate; install its root CA only for browser access."
+                "Not trusted by Android. The app still authenticates its exact certificate pin; install its root CA only for browser access."
             )
         }
     }

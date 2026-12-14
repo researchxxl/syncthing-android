@@ -728,7 +728,7 @@
     <string name="custom_cert_file_too_large">Ten plik jest za duży, aby mógł być certyfikatem lub kluczem.</string>
     <string name="custom_cert_read_failed">Nie można odczytać wybranego pliku.</string>
     <string name="cert_check_chain">Łańcuch certyfikatów</string>
-    <string name="cert_check_trust">Zaufany przez to urządzenie</string>
+    <string name="cert_check_trust">Zaufanie Androida (dla przeglądarek)</string>
     <string name="cert_check_validity">Okres ważności</string>
     <string name="cert_check_key">Klucz prywatny</string>
     <string name="web_gui_load_failed">Nie udało się załadować interfejsu sieciowego. Proszę zapisać dziennik i zgłosić ten problem.</string>
