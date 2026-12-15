@@ -73,6 +73,17 @@ jobs:
           name: signed-com.github.catfriend1.syncthingfork
           path: ./artifacts
 
+      - name: Download native libraries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-libs-com.github.catfriend1.syncthingfork
+          path: ./native-libs
+
+      - name: Package native libraries
+        run: |
+          set -eu
+          cd ./native-libs && zip -r ../artifacts/libsyncthingnative.zip .
+
       - name: Create GitHub build provenance attestations
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         if: github.repository_owner == 'researchxxl'
@@ -83,7 +94,7 @@ jobs:
         uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         with:
           tag: ${{ github.event.inputs.tag }}
-          artifacts: "./artifacts/*.apk"
+          artifacts: "./artifacts/*.apk,./artifacts/libsyncthingnative.zip"
           artifactErrorsFailBuild: true
           name: Syncthing-Fork ${{ github.event.inputs.tag }}
           bodyFile: "app/src/main/play/release-notes/en-US/default.txt"
