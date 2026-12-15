@@ -17,3 +17,9 @@ Do not try to upgrade the kotlin version in "gradle/libs.versions.toml", it will
 No matter which language I use to write my prompt for you, please always do your coding work and code comments in english.
 
 Do not edit the "wiki/CHANGELOG.md" file. I'll do that myself when I prepare a new release.
+
+Refrain from suggesting huge code changes to cover rare corner cases and try to keep the diff as minimal as justified for the prompted task. Instead, answer the prompt in the chat by mentioning corner cases where you see it is a must have to add new code so everything still stays stable and secure.
+
+Do not touch the language specific files in the translation folders, e.g. "app/src/main/res/values-{langCode}" as they are handled externally by the weblate translation integration.
+
+Do not add Android test units. The project is currently not ready to keep them maintained and maintainers need to figure out a strategy for adding tests first.
