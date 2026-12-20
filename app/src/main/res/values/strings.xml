@@ -769,9 +769,6 @@
     <!-- URL of the GitHub wiki -->
     <string name="wiki_url" translatable="false">https://github.com/researchxxl/syncthing-android/tree/main/wiki</string>
 
-    <!-- Summary of a preference row that opens a setup guide on the wiki -->
-    <string name="wiki_open_setup_guide">Opens the setup guide on the wiki</string>
-
     <!-- URL of the Syncthing project homepage -->
     <string name="url_syncthing_homepage" translatable="false">https://syncthing.net</string>
 
@@ -1139,36 +1136,32 @@
     <!-- Custom HTTPS certificate -->
     <string name="webui_custom_cert_title">Custom HTTPS certificate</string>
     <string name="webui_custom_cert_summary">Use your own certificate for the local Web UI</string>
-    <string name="custom_cert_explanation">Replace Syncthing\'s built-in self-signed certificate with your own. Pick the certificate (PEM, including the full chain) and its private key, check the validation results, then apply. Syncthing will restart to load the new certificate; if it fails to come back online, the previous certificate is restored automatically.\n\nFor a certificate signed by your own CA, install that CA\'s root certificate on this device first (Settings → Security → Install a CA certificate).</string>
+    <string name="custom_cert_explanation">Use your own certificate instead of the built-in one. Select the certificate file and its private key in PEM format. The private key must not be encrypted. Syncthing will restart to use the new certificate.</string>
     <string name="custom_cert_current_title">Current certificate</string>
-    <string name="custom_cert_current_none">No certificate found.</string>
-    <string name="custom_cert_subject">Subject: %1$s</string>
-    <string name="custom_cert_issuer">Issuer: %1$s</string>
+    <string name="custom_cert_no_current_cert">No valid certificate found. Syncthing will create one when it starts.</string>
+    <string name="custom_cert_issued_by">Issued by: %1$s</string>
     <string name="custom_cert_expires">Expires: %1$s</string>
-    <string name="custom_cert_self_signed">Self-signed (default)</string>
-    <string name="custom_cert_ca_signed">CA-signed</string>
+    <string name="custom_cert_expired">Expired: %1$s</string>
+    <string name="custom_cert_replace_title">Replace certificate</string>
     <string name="custom_cert_select_cert">Select certificate (.pem)</string>
     <string name="custom_cert_select_key">Select private key (.pem)</string>
     <string name="custom_cert_not_selected">Not selected</string>
-    <string name="custom_cert_apply">Apply certificate</string>
-    <string name="custom_cert_reset_title">Reset to auto-generated certificate</string>
-    <string name="custom_cert_reset_summary">Delete the custom certificate and let Syncthing create a new self-signed one</string>
-    <string name="custom_cert_reset_question">Replace the current certificate with a freshly generated self-signed one?</string>
-    <string name="custom_cert_applying">Applying — restarting Syncthing…</string>
-    <string name="custom_cert_applied">Certificate applied.</string>
-    <string name="custom_cert_applied_pending">Saved. It will take effect the next time Syncthing starts.</string>
-    <string name="custom_cert_failed">Could not apply the certificate: %1$s</string>
-    <string name="custom_cert_apply_failed_title">Could not apply the certificate</string>
-    <string name="custom_cert_failed_rejected">Syncthing could not load this certificate and key, so it created a new self-signed certificate instead. Your previous certificate has been restored.\n\nThe most common cause is an encrypted or mismatched private key. Syncthing needs an unencrypted key that matches the certificate.</string>
-    <string name="custom_cert_failed_not_online">Syncthing did not come back online with the new certificate. Your previous certificate has been restored.</string>
-    <string name="custom_cert_failed_needs_running">Nothing was changed. This key could not be fully checked on this device, and Syncthing is not running right now, so the certificate cannot be verified after applying it. Start Syncthing and try again.</string>
-    <string name="custom_cert_reset_done">Reset to a new self-signed certificate.</string>
     <string name="custom_cert_file_too_large">That file is too large to be a certificate or key.</string>
     <string name="custom_cert_read_failed">Could not read the selected file.</string>
-    <string name="cert_check_chain">Certificate chain</string>
-    <string name="cert_check_trust">Trusted by this device</string>
-    <string name="cert_check_validity">Validity period</string>
-    <string name="cert_check_key">Private key</string>
+    <string name="custom_cert_applying_failed">Failed applying certificate.</string>
+    <string name="custom_cert_saved_next_start">Custom certificate saved. It will be used on next start.</string>
+
+    <string name="custom_cert_apply">Apply</string>
+    <string name="custom_cert_applying">Applying…</string>
+    <string name="custom_cert_selected_file">Selected file</string>
+
+    <string name="custom_cert_reset_category">Reset</string>
+    <string name="custom_cert_reset_title">Reset to auto-generated certificate</string>
+    <string name="custom_cert_reset_summary">Delete the custom certificate and let Syncthing create a new self-signed one</string>
+    <string name="custom_cert_reset_next_start">Certificate deleted. Syncthing will create a new one when it starts.</string>
+    <string name="custom_cert_reset_failed">Could not delete the certificate.</string>
+
+
     <string name="hide_from_recents_title">Hide from recent apps</string>
     <string name="hide_from_recents_summary">Default: Disabled. Hide the app\'s tasks from the recent apps switcher. This only changes task visibility, not synchronization or Android\'s background restrictions.</string>
     <string name="show_quick_exit_button_title">Show quick exit button in main view</string>
