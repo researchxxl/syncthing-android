@@ -1,78 +1,58 @@
 package com.nutomic.syncthingandroid.settings
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.net.http.SslCertificate
 import android.provider.OpenableColumns
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.navigation3.runtime.EntryProviderScope
 import com.nutomic.syncthingandroid.R
 import com.nutomic.syncthingandroid.service.Constants
 import com.nutomic.syncthingandroid.service.SyncthingService
-import com.nutomic.syncthingandroid.util.CertificateValidator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.zhanghai.compose.preference.Preference
 import me.zhanghai.compose.preference.PreferenceCategory
+import java.io.File
+import java.io.IOException
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import java.text.DateFormat
+import java.util.Date
 
-/**
- * Upper bound on a picked certificate or key file. Generous for PEM — a full chain is a few KiB — while
- * keeping both files small enough to sit in the saved-instance-state Bundle, which travels over a
- * Binder transaction with a hard size limit shared process-wide.
- */
-private const val MAX_PEM_BYTES = 64 * 1024
-
-/** Relative to [R.string.wiki_url], matching how the onboarding pages link into the wiki. */
-private const val CUSTOM_CERT_WIKI_PATH =
-    "/tips-and-tricks/Use-a-custom-HTTPS-certificate-for-the-Web-GUI.md"
+private const val TAG = "SettingsCustomCertificateScreen"
 
 fun EntryProviderScope<SettingsRoute>.settingsCustomCertificateEntry() {
     entry<SettingsRoute.CustomCertificate> {
@@ -83,86 +63,82 @@ fun EntryProviderScope<SettingsRoute>.settingsCustomCertificateEntry() {
 @Composable
 fun SettingsCustomCertificateScreen() {
     val context = LocalContext.current
-    val navigator = LocalSettingsNavigator.current
     val stService = LocalSyncthingService.current
+    val stServiceTick = LocalServiceUpdateTick.current
+    val scope = rememberCoroutineScope()
 
-    var certBytes by rememberSaveable { mutableStateOf<ByteArray?>(null) }
-    var keyBytes by rememberSaveable { mutableStateOf<ByteArray?>(null) }
     var certName by rememberSaveable { mutableStateOf<String?>(null) }
     var keyName by rememberSaveable { mutableStateOf<String?>(null) }
-    var applyFailure by rememberSaveable(stateSaver = ApplyFailureSaver) { mutableStateOf(null) }
-    // Deliberately not saved: both are recomputed by the LaunchedEffects below, from the picked bytes
-    // and from the certificate on disk respectively.
-    var validation by remember { mutableStateOf<CertificateValidator.ValidationResult?>(null) }
-    var currentInfo by remember { mutableStateOf<CertificateValidator.CertInfo?>(null) }
-    // Mirrors the service, which owns the operation. Not saved: it is re-read from the service in
-    // the DisposableEffect below, so a rotation mid-apply comes back showing the spinner rather than
-    // a re-armed Apply button.
-    var applying by remember { mutableStateOf(false) }
+    var certBytes by rememberSaveable { mutableStateOf<ByteArray?>(null) }
+    var keyBytes by rememberSaveable { mutableStateOf<ByteArray?>(null) }
+
+    var applying by rememberSaveable { mutableStateOf(false) }
+    var sawRestart by rememberSaveable { mutableStateOf(false) }
+    var currentCertReloadKey by remember { mutableIntStateOf(0) }
+    val certInfo by produceState<CertInfo?>(null, stServiceTick, currentCertReloadKey) {
+        value = loadCurrentCertInfo(context)
+    }
+
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
-
-    // The replace/reset outlives this screen — it restarts the binary — so the service holds the
-    // state and hands over the result to whichever composition is alive when it lands.
-    DisposableEffect(stService) {
-        val service = stService
-        if (service != null) {
-            applying = service.isHttpsCertOpInFlight
-            service.setHttpsCertOpListener { outcome, detail ->
-                applying = false
-                applyFailure =
-                    onApplyOutcome(context, navigator, outcome, detail, service.isHttpsCertOpReset)
-            }
-        }
-        onDispose { service?.setHttpsCertOpListener(null) }
-    }
-
-    LaunchedEffect(Unit) {
-        currentInfo = withContext(Dispatchers.IO) {
-            try {
-                val file = Constants.getHttpsCertFile(context)
-                if (file.exists()) CertificateValidator.describe(file.readBytes()) else null
-            } catch (_: Exception) {
-                null
-            }
-        }
-    }
-
-    LaunchedEffect(certBytes, keyBytes) {
-        val c = certBytes
-        val k = keyBytes
-        validation = if (c != null && k != null)
-            withContext(Dispatchers.IO) { CertificateValidator.validate(c, k) }
-        else
-            null
-    }
 
     val certPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         readPicked(context, uri)?.let { (name, bytes) ->
-            certName = name; certBytes = bytes; applyFailure = null
+            certName = name; certBytes = bytes
         }
     }
     val keyPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         readPicked(context, uri)?.let { (name, bytes) ->
-            keyName = name; keyBytes = bytes; applyFailure = null
+            keyName = name; keyBytes = bytes
         }
     }
 
-    val canApply = validation?.canApply == true && stService != null && !applying
+    LaunchedEffect(stServiceTick) {
+        if (!applying) return@LaunchedEffect
+        when (stService?.currentState) {
+            SyncthingService.State.ACTIVE -> if (sawRestart) {
+                applying = false; sawRestart = false
+            }
+            SyncthingService.State.ERROR -> {
+                applying = false; sawRestart = false
+            }
+            else -> sawRestart = true
+        }
+    }
 
     SettingsScaffold(title = stringResource(R.string.webui_custom_cert_title)) {
-        item {
-            PreferenceCategory(
-                title = { Text(stringResource(R.string.preference_category_explanation)) }
-            )
-        }
+
         item {
             Preference(
                 title = { Text(stringResource(R.string.custom_cert_explanation)) }
             )
         }
 
-        item { CurrentCertificateCard(currentInfo) }
+        item {
+            PreferenceCategory(
+                title = { Text(stringResource(R.string.custom_cert_current_title)) }
+            )
+        }
+        item {
+            Preference(
+                title = { Text(certInfo?.issuedTo ?: stringResource(R.string.custom_cert_no_current_cert)) },
+                summary = certInfo?.let { info -> {
+                    val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(info.expires)
+                    val expired = info.expires.before(Date())
 
+                    Text(stringResource(R.string.custom_cert_issued_by, info.issuedBy))
+                    Text(
+                        stringResource(if (expired) R.string.custom_cert_expired else R.string.custom_cert_expires, date),
+                        color = if (expired) MaterialTheme.colorScheme.error else Color.Unspecified,
+                    )
+                } },
+            )
+        }
+
+        item {
+            PreferenceCategory(
+                title = { Text(stringResource(R.string.custom_cert_replace_title)) }
+            )
+        }
         item {
             Preference(
                 title = { Text(stringResource(R.string.custom_cert_select_cert)) },
@@ -179,306 +155,171 @@ fun SettingsCustomCertificateScreen() {
                 onClick = { keyPicker.launch(arrayOf("*/*")) },
             )
         }
+        item {
+            Preference(title = {
+                FilledTonalButton(
+                    enabled = certBytes != null && keyBytes != null && !applying,
+                    onClick = {
+                        applying = true; sawRestart = false
+                        val cert = certBytes!!
+                        val key = keyBytes!!
+                        scope.launch {
+                            try {
+                                validateAndWrite(context, cert, key)
 
-        validation?.let { result ->
-            val parseError = result.parseError
-            if (parseError != null) {
-                item { CheckRow(CertificateValidator.Status.FAIL, parseError, null) }
-            } else {
-                result.checks.forEach { check ->
-                    item {
-                        CheckRow(check.status, stringResource(checkTitle(check.check)), check.detail)
+                                // restart st if it is active
+                                if (stService?.currentState == SyncthingService.State.ACTIVE) {
+                                    context.startService(Intent(context, SyncthingService::class.java)
+                                        .setAction(SyncthingService.ACTION_RESTART))
+                                } else { // otherwise show message that cert is saved and will be used on next start
+                                    applying = false
+                                    toast(context, R.string.custom_cert_saved_next_start)
+                                    currentCertReloadKey++
+                                }
+                                certName = null; certBytes = null
+                                keyName = null; keyBytes = null
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error applying custom certificate", e)
+                                toast(context, R.string.custom_cert_applying_failed)
+                                applying = false
+                            }
+                        }
+                    },
+                ) {
+                    if (applying) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                            strokeWidth = 2.dp,
+                            color = LocalContentColor.current,
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     }
+                    Text(stringResource(
+                        if (applying) R.string.custom_cert_applying
+                        else R.string.custom_cert_apply
+                    ))
                 }
-            }
-        }
-
-        applyFailure?.let { failure ->
-            item { ApplyFailureCard(applyFailureMessage(failure)) }
-        }
-
-        // Offered whenever the user is stuck — a rejected file or a failed apply. Both are cases where
-        // the wiki page (root CA installation, full chain, matching key) is the actual answer.
-        val blockedByChecks = validation?.let { result ->
-            result.parseError != null ||
-                    result.checks.any { it.status == CertificateValidator.Status.FAIL }
-        } == true
-        if (blockedByChecks || applyFailure != null) {
-            item { HelpRow() }
+            })
         }
 
         item {
-            Preference(
-                title = {
-                    Button(
-                        onClick = {
-                            val result = validation
-                            val service = stService
-                            if (result != null && result.canApply && service != null && !applying) {
-                                applying = true
-                                applyFailure = null
-                                val keyFullyVerified = result.checks.any {
-                                    it.check == CertificateValidator.Check.KEY &&
-                                            it.status == CertificateValidator.Status.PASS
-                                }
-                                service.replaceHttpsCertificate(
-                                    result.certPem,
-                                    result.keyPem,
-                                    keyFullyVerified,
-                                )
-                            }
-                        },
-                        enabled = canApply,
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    ) {
-                        Text(stringResource(R.string.custom_cert_apply))
-                    }
-                },
-                summary = {
-                    Box(
-                        modifier = Modifier.height(24.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        AnimatedVisibility(
-                            visible = applying,
-                            enter = fadeIn(animationSpec = tween(durationMillis = 120)),
-                            exit = fadeOut(animationSpec = tween(durationMillis = 120)),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    text = stringResource(R.string.custom_cert_applying),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
+            PreferenceCategory(
+                title = { Text(stringResource(R.string.custom_cert_reset_category)) },
             )
         }
         item {
             Preference(
                 title = { Text(stringResource(R.string.custom_cert_reset_title)) },
                 summary = { Text(stringResource(R.string.custom_cert_reset_summary)) },
-                enabled = stService != null && !applying,
                 onClick = { showResetDialog = true },
             )
+            if (showResetDialog) {
+                AlertDialog(
+                    onDismissRequest = { showResetDialog = false },
+                    title = { Text(stringResource(R.string.custom_cert_reset_title)) },
+                    text = { Text(stringResource(R.string.custom_cert_reset_summary)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showResetDialog = false
+                            scope.launch {
+                                try {
+                                    deleteCustomCertificate(context)
+                                    // restart st if it is active
+                                    if (stService?.currentState == SyncthingService.State.ACTIVE) {
+                                        context.startService(Intent(context, SyncthingService::class.java)
+                                            .setAction(SyncthingService.ACTION_RESTART))
+                                    } else { // otherwise show message that cert is deleted and will generate new on next start
+                                        toast(context, R.string.custom_cert_reset_next_start)
+                                        currentCertReloadKey++
+                                    }
+                                } catch (e: Exception) {
+                                    toast(context, R.string.custom_cert_reset_failed)
+                                    Log.e(TAG, "Error deleting custom certificate", e)
+                                }
+                            }
+                        }) {
+                            Text(stringResource(android.R.string.ok))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showResetDialog = false }) {
+                            Text(stringResource(android.R.string.cancel))
+                        }
+                    },
+                )
+            }
         }
     }
+}
 
-    if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            title = { Text(stringResource(R.string.custom_cert_reset_title)) },
-            text = { Text(stringResource(R.string.custom_cert_reset_question)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showResetDialog = false
-                    val service = stService
-                    if (service != null && !applying) {
-                        applying = true
-                        applyFailure = null
-                        service.resetHttpsCertificate()
-                    }
-                }) { Text(stringResource(android.R.string.ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
+private data class CertInfo(
+    val issuedTo: String,
+    val issuedBy: String,
+    val expires: Date,
+)
+
+private suspend fun loadCurrentCertInfo(context: Context): CertInfo? = withContext(Dispatchers.IO) {
+    val certFile = Constants.getHttpsCertFile(context)
+    if (!certFile.exists()) {
+        return@withContext null
+    }
+    try {
+        val x509 = certFile.inputStream().use {
+            CertificateFactory.getInstance("X.509").generateCertificate(it) as X509Certificate?
+        } ?: return@withContext null
+        val ssl = SslCertificate(x509)
+        CertInfo(
+            issuedTo = ssl.issuedTo.cName.ifEmpty { ssl.issuedTo.dName },
+            issuedBy = ssl.issuedBy.cName.ifEmpty { ssl.issuedBy.dName },
+            expires = x509.notAfter,
         )
+    } catch (e: Exception) {
+        Log.w(TAG, "Error loading current cert info", e)
+        null
     }
 }
 
-@Composable
-private fun CurrentCertificateCard(info: CertificateValidator.CertInfo?) {
-    PreferenceCategory(
-        title = { Text(stringResource(R.string.custom_cert_current_title)) },
-    )
-    Preference(
-        title = {
-            if (info == null) {
-                Text(stringResource(R.string.custom_cert_current_none))
-            } else {
-                Text(stringResource(R.string.custom_cert_subject, info.subject))
-                Text(stringResource(R.string.custom_cert_issuer, info.issuer))
-                Text(stringResource(R.string.custom_cert_expires, info.notAfter))
-                Text(stringResource(if (info.selfSigned) R.string.custom_cert_self_signed else R.string.custom_cert_ca_signed))
-            }
-        },
-    )
-}
+private suspend fun validateAndWrite(context: Context, certBytes: ByteArray, keyBytes: ByteArray)
+= withContext(Dispatchers.IO) {
+    // check certificate parses
+    val cert = CertificateFactory.getInstance("X.509")
+        .generateCertificate(certBytes.inputStream()) as X509Certificate?
 
-@Composable
-private fun CheckRow(status: CertificateValidator.Status, title: String, detail: String?) {
-    val (icon, tint) = when (status) {
-        CertificateValidator.Status.PASS -> Icons.Filled.CheckCircle to Color(0xFF2E7D32)
-        CertificateValidator.Status.WARN -> Icons.Filled.Warning to Color(0xFFF9A825)
-        CertificateValidator.Status.FAIL -> Icons.Filled.Error to MaterialTheme.colorScheme.error
+    if (cert == null) {
+        throw CertificateException("Invalid certificate provided")
     }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (!detail.isNullOrBlank()) {
-                Text(
-                    detail,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+
+    // check proper private key
+    val key = keyBytes.toString(Charsets.US_ASCII)
+    if ("PRIVATE KEY-----" !in key || "ENCRYPTED" in key) {
+        throw CertificateException("Invalid or encrypted key provided")
+    }
+
+    // save to temp files
+    val tempCertFile = File(context.filesDir, "${Constants.HTTPS_CERT_FILE}.tmp")
+    val tempKeyFile = File(context.filesDir, "${Constants.HTTPS_KEY_FILE}.tmp")
+
+    try {
+        tempCertFile.writeBytes(certBytes)
+        tempKeyFile.writeBytes(keyBytes)
+
+        // atomic rename to actual name
+        if (!tempCertFile.renameTo(Constants.getHttpsCertFile(context))
+            || !tempKeyFile.renameTo(Constants.getHttpsKeyFile(context))
+        ) {
+            throw IOException("Certificate or key rename failed")
         }
+    } finally {
+        tempCertFile.delete()
+        tempKeyFile.delete()
     }
 }
 
-private fun checkTitle(check: CertificateValidator.Check): Int = when (check) {
-    CertificateValidator.Check.CHAIN -> R.string.cert_check_chain
-    CertificateValidator.Check.TRUST -> R.string.cert_check_trust
-    CertificateValidator.Check.VALIDITY -> R.string.cert_check_validity
-    CertificateValidator.Check.KEY -> R.string.cert_check_key
-}
+private const val MAX_PEM_BYTES = 64 * 1024
 
 /**
- * A failed apply, kept on screen rather than shown as a toast. The reason matters here — "Syncthing
- * generated its own certificate instead" tells the user something actionable that a disappearing
- * "Could not apply the certificate" does not — and a toast cannot carry the help link.
+ * Read name and content from picked uri
  */
-private data class ApplyFailure(
-    val outcome: SyncthingService.HttpsCertReplaceResult,
-    val detail: String?,
-)
-
-/**
- * Stores an [ApplyFailure] as two plain strings so it survives a configuration change. The enum is
- * saved by name and looked up defensively — a name that no longer exists after an app update restores
- * as "no failure" rather than throwing during state restoration.
- */
-private val ApplyFailureSaver = listSaver<ApplyFailure?, String>(
-    save = { failure ->
-        failure?.let { listOf(it.outcome.name, it.detail.orEmpty()) } ?: emptyList()
-    },
-    restore = { saved ->
-        saved.takeIf { it.size == 2 }?.let { (name, detail) ->
-            runCatching { SyncthingService.HttpsCertReplaceResult.valueOf(name) }
-                .getOrNull()
-                ?.let { ApplyFailure(it, detail.ifEmpty { null }) }
-        }
-    },
-)
-
-@Composable
-private fun applyFailureMessage(failure: ApplyFailure): String = when (failure.outcome) {
-    SyncthingService.HttpsCertReplaceResult.FAILED_CERT_REJECTED ->
-        stringResource(R.string.custom_cert_failed_rejected)
-    SyncthingService.HttpsCertReplaceResult.FAILED_NOT_ONLINE ->
-        stringResource(R.string.custom_cert_failed_not_online)
-    SyncthingService.HttpsCertReplaceResult.FAILED_NEEDS_RUNNING ->
-        stringResource(R.string.custom_cert_failed_needs_running)
-    else -> stringResource(R.string.custom_cert_failed, failure.detail ?: "")
-}
-
-/**
- * Reports the outcome of an apply. Success leaves the screen; failure stays put and is returned so it
- * can be rendered inline, because the reason is worth reading and acting on.
- */
-private fun onApplyOutcome(
-    context: Context,
-    navigator: Navigator<SettingsRoute>,
-    outcome: SyncthingService.HttpsCertReplaceResult?,
-    detail: String?,
-    wasReset: Boolean,
-): ApplyFailure? {
-    when (outcome) {
-        SyncthingService.HttpsCertReplaceResult.SUCCESS ->
-            Toast.makeText(
-                context.applicationContext,
-                if (wasReset) R.string.custom_cert_reset_done else R.string.custom_cert_applied,
-                Toast.LENGTH_LONG,
-            ).show()
-        SyncthingService.HttpsCertReplaceResult.SUCCESS_PENDING_START ->
-            Toast.makeText(context.applicationContext, R.string.custom_cert_applied_pending, Toast.LENGTH_LONG).show()
-        else -> return ApplyFailure(outcome ?: SyncthingService.HttpsCertReplaceResult.FAILED, detail)
-    }
-    navigator.navigateUp()
-    return null
-}
-
-/**
- * The outcome of an apply, which is a different kind of thing from the validation checks above it —
- * hence a card rather than another [CheckRow]. It also has to carry more text than a check detail, so
- * it needs the room.
- */
-@Composable
-private fun ApplyFailureCard(message: String) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Filled.Error,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.custom_cert_apply_failed_title),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(text = message, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-/**
- * Links to the wiki page for this feature, following the `wiki_url` + relative path convention.
- *
- * Deliberately an ordinary preference row rather than a button: it is a secondary action sitting just
- * above "Apply certificate", and a second filled button competes with — and when Apply is disabled,
- * visually outranks — the primary one.
- */
-@Composable
-private fun HelpRow() {
-    val context = LocalContext.current
-    val url = stringResource(R.string.wiki_url) + CUSTOM_CERT_WIKI_PATH
-    Preference(
-        title = { Text(stringResource(R.string.generic_help)) },
-        summary = { Text(stringResource(R.string.wiki_open_setup_guide)) },
-        icon = {
-            Icon(
-                Icons.AutoMirrored.Filled.HelpOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        onClick = {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-            } catch (_: ActivityNotFoundException) {
-                toast(context, R.string.no_app_to_open_link)
-            }
-        },
-    )
-}
-
 private fun readPicked(context: Context, uri: Uri?): Pair<String, ByteArray>? {
     if (uri == null) {
         return null
@@ -492,7 +333,9 @@ private fun readPicked(context: Context, uri: Uri?): Pair<String, ByteArray>? {
             toast(context, R.string.custom_cert_file_too_large)
             null
         } else {
-            (queryDisplayName(context, uri) ?: "selected file") to bytes
+            (queryDisplayName(context, uri)
+                ?: uri.lastPathSegment
+                ?: context.getString(R.string.custom_cert_selected_file)) to bytes
         }
     } catch (_: Exception) {
         toast(context, R.string.custom_cert_read_failed)
@@ -500,6 +343,9 @@ private fun readPicked(context: Context, uri: Uri?): Pair<String, ByteArray>? {
     }
 }
 
+/**
+ * Get file name from uri
+ */
 private fun queryDisplayName(context: Context, uri: Uri): String? {
     return context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
         ?.use { cursor ->
@@ -510,6 +356,17 @@ private fun queryDisplayName(context: Context, uri: Uri): String? {
                 null
             }
         }
+}
+
+private suspend fun deleteCustomCertificate(context: Context) = withContext(Dispatchers.IO) {
+    for (file in listOf(
+        Constants.getHttpsCertFile(context),
+        Constants.getHttpsKeyFile(context)
+    )) {
+        if (file.exists() && !file.delete()) {
+            throw IOException("Could not delete ${file.name}")
+        }
+    }
 }
 
 private fun toast(context: Context, resId: Int) {
