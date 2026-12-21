@@ -49,6 +49,8 @@ import java.io.IOException
 import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import java.security.interfaces.ECPublicKey
+import java.security.interfaces.RSAPublicKey
 import java.text.DateFormat
 import java.util.Date
 
@@ -287,6 +289,14 @@ private suspend fun validateAndWrite(context: Context, certBytes: ByteArray, key
 
     if (cert == null) {
         throw CertificateException("Invalid certificate provided")
+    }
+
+    // Android cannot connect to the Web GUI with other key types (e.g. Ed25519, EC P-521)
+    val publicKey = cert.publicKey
+    val supported = publicKey is RSAPublicKey ||
+        (publicKey is ECPublicKey && publicKey.params.curve.field.fieldSize in setOf(256, 384))
+    if (!supported) {
+        throw CertificateException("Unsupported key type: ${publicKey.algorithm}")
     }
 
     // check proper private key
