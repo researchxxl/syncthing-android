@@ -44,7 +44,7 @@ class PullOrderDialogFragment : DialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val state = savedInstanceState ?: requireArguments()
-        // Syncthing uses "random" if no order is configured.
+        // Uses "random" if no order is configured.
         selectedOrder = state.getString(KEY_PULL_ORDER).orEmpty().ifEmpty { PullOrder.RANDOM.value }
     }
 
@@ -152,7 +152,6 @@ private fun PullOrderItem(
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 48.dp),
     ) {
-        // The whole row is clickable.
         RadioButton(selected = selected, onClick = null)
         Text(
             text = stringResource(order.title),
