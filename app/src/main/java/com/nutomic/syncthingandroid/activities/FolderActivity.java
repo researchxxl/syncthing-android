@@ -41,6 +41,7 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import com.google.gson.Gson;
 import com.nutomic.syncthingandroid.R;
 import com.nutomic.syncthingandroid.SyncthingApp;
+import com.nutomic.syncthingandroid.fragments.PullOrderDialogFragment;
 import com.nutomic.syncthingandroid.model.Device;
 import com.nutomic.syncthingandroid.model.Folder;
 import com.nutomic.syncthingandroid.model.FolderIgnoreList;
@@ -101,7 +102,6 @@ public class FolderActivity extends SyncthingActivity {
     private static final String IS_SHOW_DISCARD_DIALOG = "DISCARD_FOLDER_DIALOG_STATE";
 
     private static final int FILE_VERSIONING_DIALOG_REQUEST = 3454;
-    private static final int PULL_ORDER_DIALOG_REQUEST = 3455;
     private static final int FOLDER_TYPE_DIALOG_REQUEST =3456;
     private static final int CHOOSE_FOLDER_REQUEST = 3459;
 
@@ -317,6 +317,11 @@ public class FolderActivity extends SyncthingActivity {
         ViewGroup folderTypeContainer = findViewById(R.id.folderTypeContainer);
         folderTypeContainer.setOnClickListener(v -> showFolderTypeDialog());
         mPullOrderContainer.setOnClickListener(v -> showPullOrderDialog());
+        getSupportFragmentManager().setFragmentResultListener(PullOrderDialogFragment.REQUEST_KEY, this, (requestKey, result) -> {
+            mFolder.order = result.getString(PullOrderDialogFragment.KEY_PULL_ORDER);
+            updatePullOrderDescription();
+            mFolderNeedsToUpdate = true;
+        });
         findViewById(R.id.versioningContainer).setOnClickListener(v -> showVersioningDialog());
 
         if (savedInstanceState != null) {
@@ -484,9 +489,8 @@ public class FolderActivity extends SyncthingActivity {
     }
 
     private void showPullOrderDialog() {
-        Intent intent = new Intent(this, PullOrderDialogActivity.class);
-        intent.putExtra(PullOrderDialogActivity.EXTRA_PULL_ORDER, mFolder.order);
-        startActivityForResult(intent, PULL_ORDER_DIALOG_REQUEST);
+        PullOrderDialogFragment.newInstance(mFolder.order)
+                .show(getSupportFragmentManager(), PullOrderDialogFragment.REQUEST_KEY);
     }
 
     private void showVersioningDialog() {
@@ -731,10 +735,6 @@ public class FolderActivity extends SyncthingActivity {
             }
             mFolder.type = newFolderType;
             updateFolderTypeDescription();
-            mFolderNeedsToUpdate = true;
-        } else if (resultCode == Activity.RESULT_OK && requestCode == PULL_ORDER_DIALOG_REQUEST) {
-            mFolder.order = data.getStringExtra(PullOrderDialogActivity.EXTRA_RESULT_PULL_ORDER);
-            updatePullOrderDescription();
             mFolderNeedsToUpdate = true;
         } else if (resultCode == Activity.RESULT_OK && requestCode == DeviceActivity.DEVICE_ADD_CODE) {
             updateViewsAndSetListeners();
