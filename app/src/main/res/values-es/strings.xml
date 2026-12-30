@@ -725,7 +725,7 @@
     <string name="syncthing_forum_summary">Visita el foro de Syncthing para obtener soporte</string>
     <string name="clear_stversions_summary">Los archivos se mueven al directorio .stversions cuando Syncthing los reemplaza o elimina. Es posible que puedas encontrar allí y recuperar archivos borrados accidentalmente, pero las versiones antiguas de los archivos ocupan espacio de almacenamiento en tu dispositivo.</string>
     <string name="privacy_summary">Abre la política de privacidad de syncthing-android, que describe el tratamiento de los datos personales, si los hubiera, como la ubicación.</string>
-    <string name="pizza_url_title">» A los gatos les encanta la pizza « 😺🍕</string>
+    <string name="pizza_url_title">» A los científicos les encanta la pizza « 🧑‍🔬🍕</string>
     <string name="folder_run_script_description">Opción para expertos que permite ejecutar scripts cuando una carpeta cambia su estado de sincronización. Se ejecutarán los scripts ubicados en «.stfolder/.sh», no se admiten otras ubicaciones por motivos de seguridad.\nEjemplo de llamada al script: «.stfolder/rename-files.sh sync_complete»*</string>
     <string name="backup_rel_path_to_zip">Ruta relativa al archivo de configuración</string>
     <string name="backup_password_title">Contraseña de protección de la configuración</string>
@@ -739,7 +739,7 @@
     <string name="preference_category_prepare">Preparar</string>
     <string name="config_export_successful_no_path">La configuración se ha exportado. Asegúrate de recordar la contraseña para importarla más adelante.</string>
     <string name="config_import_failed_no_path">Error al importar la configuración. Ve a Ajustes → Solución de problemas → Abrir registro para ver los detalles.</string>
-    <string name="pizza_url_summary">Con un solo toque puedes dejar una cálida porción de bondad, aderezada con un extra de buenas vibraciones para mantener a los gatos ronroneando felices.</string>
+    <string name="pizza_url_summary">Con un solo toque puedes dejar una cálida porción de bondad, aderezada con un extra de buenas vibraciones para mantener los compuestos químicos burbujeando alegremente.</string>
     <string name="share_log_file_missing">Falta el archivo de registro para compartir.</string>
     <string name="share_log_file">Compartir el archivo de registro</string>
     <string name="allow_overwrite_files_title">Permitir sobrescribir archivos existentes</string>
@@ -771,4 +771,11 @@
     <string name="hide_from_recents_title">Ocultar de aplicaciones recientes</string>
     <string name="hide_from_recents_summary">Predeterminado: desactivado. Oculta las tareas de la aplicación del selector de aplicaciones recientes. Esto solo cambia la visibilidad de las tareas, no la sincronización ni las restricciones en segundo plano de Android.</string>
     <string name="show_quick_exit_button_title">Mostrar botón de salida rápida en la vista principal</string>
+    <string name="maximum_versioning_size">Tamaño total máximo (MiB)</string>
+    <string name="maximum_versioning_size_mib">0 significa ilimitado</string>
+    <string name="maximum_versioning_size_description">El tamaño total máximo de los archivos versionados. Los archivos más antiguos se eliminan durante la limpieza para mantenerse dentro de este límite.</string>
+    <string name="minimum_battery_level_title">Nivel mínimo de batería</string>
+    <string name="minimum_battery_level_off">Desactivado (0 %)</string>
+    <string name="minimum_battery_level_summary">%1$s · Se aplica cuando el dispositivo usa la batería.</string>
+    <string name="reason_below_minimum_battery_level">La batería está por debajo del mínimo configurado del %1$d %%.</string>
 </resources>
