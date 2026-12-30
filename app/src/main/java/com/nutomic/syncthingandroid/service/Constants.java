@@ -298,21 +298,11 @@ public class Constants {
 
     /**
      * Decide if we should enforce HTTPS when accessing the Web UI and REST API.
-     * Android 4.4 and earlier don't have support for TLS 1.2 requiring us to
-     * fall back to an unencrypted HTTP connection to localhost. This applies
-     * to syncthing core v0.14.53+.
+     * Syncthing v2.2.1+ requires TLS1.3
+     * Fall back to an unencrypted HTTP connection to localhost if TLS1.3 is unsupported.
      */
-    public static Boolean osSupportsTLS12() {
-        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.N) {
-            /**
-             * SSLProtocolException: SSL handshake failed on Android N/7.0,
-             * missing support for elliptic curves.
-             * See https://issuetracker.google.com/issues/37122132
-             */
-            return false;
-        }
-
-        return true;
+    public static Boolean osSupportsTLS13() {
+        return (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
     }
 
     /**
