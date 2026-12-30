@@ -41,15 +41,6 @@
         <item>@string/folder_type_receive_only</item>
     </string-array>
 
-    <string-array name="pull_order_types">
-        <item>@string/pull_order_random</item>
-        <item>@string/pull_order_alphabetic</item>
-        <item>@string/pull_order_smallest_first</item>
-        <item>@string/pull_order_largest_first</item>
-        <item>@string/pull_order_oldest_first</item>
-        <item>@string/pull_order_newest_first</item>
-    </string-array>
-
     <string-array name="versioning_types">
         <item>@string/versioning_type_none</item>
         <item>@string/versioning_type_trashcan</item>
