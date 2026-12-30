@@ -1,6 +1,3 @@
-### Enhancements
-- feat(folder, ui): add max file size to trashcan and simple versioners by @researchxxl
-- feat(run-conditions): add a configurable minimum battery level (#472) by @anchoringpoint
-
 ### Other
+- syncthing v2.2.1 requires tls 1.3 which is unsupported on android < 10
 - removed custom https cert import settings screen (continued as feat branch with debug builds in the meantime)
