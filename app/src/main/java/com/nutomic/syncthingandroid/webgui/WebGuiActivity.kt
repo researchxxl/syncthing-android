@@ -55,7 +55,7 @@ import androidx.core.net.toUri
 class WebGuiActivity : SyncthingActivity(), SyncthingService.OnServiceStateChangeListener {
 
     private lateinit var config: ConfigXml
-    private var caCertificate: X509Certificate? = null
+    private var pinnedCertificate: X509Certificate? = null
     private var registeredService: SyncthingService? = null
     private var webView: WebView? = null
     private var webGuiLoadStarted = false
@@ -116,7 +116,7 @@ class WebGuiActivity : SyncthingActivity(), SyncthingService.OnServiceStateChang
         super.onCreate(savedInstanceState)
 
         config = loadConfiguration()
-        if (!loadCaCertificate()) {
+        if (!loadPinnedCertificate()) {
             return
         }
 
@@ -196,7 +196,7 @@ class WebGuiActivity : SyncthingActivity(), SyncthingService.OnServiceStateChang
         }
     }
 
-    private fun loadCaCertificate(): Boolean {
+    private fun loadPinnedCertificate(): Boolean {
         val httpsCertFile: File = Constants.getHttpsCertFile(this)
         if (!httpsCertFile.exists()) {
             Toast.makeText(this, R.string.config_file_missing, Toast.LENGTH_LONG).show()
@@ -207,7 +207,12 @@ class WebGuiActivity : SyncthingActivity(), SyncthingService.OnServiceStateChang
         try {
             FileInputStream(httpsCertFile).use { input: InputStream ->
                 val certificateFactory = CertificateFactory.getInstance("X.509")
-                caCertificate = certificateFactory.generateCertificate(input) as X509Certificate
+                pinnedCertificate = certificateFactory.generateCertificate(input) as X509Certificate?
+            }
+            if (pinnedCertificate == null) {
+                Toast.makeText(this, R.string.config_file_missing, Toast.LENGTH_LONG).show()
+                finish()
+                return false
             }
             return true
         } catch (e: FileNotFoundException) {
@@ -287,20 +292,24 @@ class WebGuiActivity : SyncthingActivity(), SyncthingService.OnServiceStateChang
     private fun handleSslError(handler: SslErrorHandler, error: SslError) {
         try {
             val certificate = extractCertificate(error.certificate)
-            val ca = caCertificate
-            if (certificate == null || ca == null) {
+            val pinned = pinnedCertificate
+            if (certificate == null || pinned == null) {
                 Log.w(TAG, "X509Certificate reference invalid")
                 handler.cancel()
                 return
             }
-            certificate.verify(ca.publicKey)
+            if (!certificate.encoded.contentEquals(pinned.encoded)) {
+                Log.w(TAG, "Presented certificate does not match the pinned certificate")
+                handler.cancel()
+                return
+            }
             handler.proceed()
         } catch (e: ReflectiveOperationException) {
             // Thrown while reflecting the certificate out of SslCertificate.
             Log.w(TAG, e)
             handler.cancel()
         } catch (e: GeneralSecurityException) {
-            // Thrown by X509Certificate.verify() when the cert is not signed by our CA.
+            // Thrown when getting encoded representation of certs
             Log.w(TAG, e)
             handler.cancel()
         }

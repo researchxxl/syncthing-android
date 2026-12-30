@@ -1132,6 +1132,36 @@
     <string name="qs_schedule_label_minutes" tools:ignore="PluralsCandidate">Run for %1$d minutes</string>
     <string name="qs_schedule_disabled">Schedule disabled</string>
     <string name="no_app_to_open_link">No app available to open this link.</string>
+
+    <!-- Custom HTTPS certificate -->
+    <string name="webui_custom_cert_title">Custom HTTPS certificate</string>
+    <string name="webui_custom_cert_summary">Use your own certificate for the local Web UI</string>
+    <string name="custom_cert_explanation">Use your own certificate instead of the built-in one. Select the certificate file and its private key in PEM format. The private key must not be encrypted. Syncthing will restart to use the new certificate.</string>
+    <string name="custom_cert_current_title">Current certificate</string>
+    <string name="custom_cert_no_current_cert">No valid certificate found. Syncthing will create one when it starts.</string>
+    <string name="custom_cert_issued_by">Issued by: %1$s</string>
+    <string name="custom_cert_expires">Expires: %1$s</string>
+    <string name="custom_cert_expired">Expired: %1$s</string>
+    <string name="custom_cert_replace_title">Replace certificate</string>
+    <string name="custom_cert_select_cert">Select certificate (.pem)</string>
+    <string name="custom_cert_select_key">Select private key (.pem)</string>
+    <string name="custom_cert_not_selected">Not selected</string>
+    <string name="custom_cert_file_too_large">That file is too large to be a certificate or key.</string>
+    <string name="custom_cert_read_failed">Could not read the selected file.</string>
+    <string name="custom_cert_applying_failed">Failed applying certificate.</string>
+    <string name="custom_cert_saved_next_start">Custom certificate saved. It will be used on next start.</string>
+
+    <string name="custom_cert_apply">Apply</string>
+    <string name="custom_cert_applying">Applying…</string>
+    <string name="custom_cert_selected_file">Selected file</string>
+
+    <string name="custom_cert_reset_category">Reset</string>
+    <string name="custom_cert_reset_title">Reset to auto-generated certificate</string>
+    <string name="custom_cert_reset_summary">Delete the custom certificate and let Syncthing create a new self-signed one</string>
+    <string name="custom_cert_reset_next_start">Certificate deleted. Syncthing will create a new one when it starts.</string>
+    <string name="custom_cert_reset_failed">Could not delete the certificate.</string>
+
+
     <string name="hide_from_recents_title">Hide from recent apps</string>
     <string name="hide_from_recents_summary">Default: Disabled. Hide the app\'s tasks from the recent apps switcher. This only changes task visibility, not synchronization or Android\'s background restrictions.</string>
     <string name="show_quick_exit_button_title">Show quick exit button in main view</string>
